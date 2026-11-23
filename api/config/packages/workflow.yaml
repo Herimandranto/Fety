@@ -1,2 +1,59 @@
+# Two state machines drive the life cycle of events and orders.
+# Visualize them: bin/console workflow:dump order --with-metadata | dot -Tsvg -o order.svg
 framework:
-    workflows: null
+    workflows:
+        event_publishing:
+            type: state_machine
+            audit_trail:
+                enabled: '%kernel.debug%'
+            marking_store:
+                type: method
+                property: status
+            supports:
+                - App\Entity\Event
+            initial_marking: draft
+            places:
+                - draft
+                - published
+                - cancelled
+                - completed
+            transitions:
+                publish:
+                    from: draft
+                    to: published
+                cancel:
+                    from: [draft, published]
+                    to: cancelled
+                complete:
+                    from: published
+                    to: completed
+
+        order:
+            type: state_machine
+            audit_trail:
+                enabled: '%kernel.debug%'
+            marking_store:
+                type: method
+                property: status
+            supports:
+                - App\Entity\Order
+            initial_marking: pending
+            places:
+                - pending
+                - paid
+                - cancelled
+                - expired
+                - refunded
+            transitions:
+                pay:
+                    from: pending
+                    to: paid
+                cancel:
+                    from: pending
+                    to: cancelled
+                expire:
+                    from: pending
+                    to: expired
+                refund:
+                    from: paid
+                    to: refunded

@@ -13,3 +13,5 @@ parameters:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
+        # Entities hydrated by API Platform hold null until validated (Assert\NotNull guards them)
+        allowNullablePropertyForRequiredField: true

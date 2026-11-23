@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Entity\Trait\TimestampableTrait;
+use App\Repository\TicketTypeRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * A category of ticket for an event ("Early bird", "VIP"...).
+ *
+ * Stock is tracked by the $sold counter, which is only ever changed through
+ * TicketTypeRepository::reserve()/release() (single atomic SQL UPDATE), never
+ * by read-modify-write in PHP: that is what prevents overselling.
+ */
+#[ORM\Entity(repositoryClass: TicketTypeRepository::class)]
+#[ORM\Table(name: 'ticket_types')]
+#[ORM\HasLifecycleCallbacks]
+class TicketType
+{
+    use TimestampableTrait;
+
+    #[ORM\Id]
+    #[ORM\Column(type: UuidType::NAME, unique: true)]
+    private Uuid $id;
+
+    #[ORM\ManyToOne(inversedBy: 'ticketTypes')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[Assert\NotNull]
+    private ?Event $event = null;
+
+    #[ORM\Column(length: 80)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 80)]
+    private string $name = '';
+
+    #[ORM\Column(length: 500, nullable: true)]
+    #[Assert\Length(max: 500)]
+    private ?string $description = null;
+
+    /** Price in minor units (cents). 0 = free ticket. */
+    #[ORM\Column]
+    #[Assert\PositiveOrZero]
+    #[Assert\LessThanOrEqual(100000000)]
+    private int $priceCents = 0;
+
+    /** Number of tickets put on sale. */
+    #[ORM\Column]
+    #[Assert\Positive]
+    private int $quota = 0;
+
+    /** Tickets held by pending or paid orders. Never > quota (also enforced by a CHECK constraint). */
+    #[ORM\Column]
+    private int $sold = 0;
+
+    #[ORM\Column]
+    #[Assert\Range(min: 1, max: 20)]
+    private int $maxPerOrder = 10;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $salesStartAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Assert\GreaterThan(propertyPath: 'salesStartAt', message: 'La fin des ventes doit suivre leur ouverture.')]
+    private ?\DateTimeImmutable $salesEndAt = null;
+
+    /** Display order on the event page. */
+    #[ORM\Column]
+    private int $position = 0;
+
+    public function __construct()
+    {
+        $this->id = Uuid::v7();
+    }
+
+    public function getId(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function getEvent(): ?Event
+    {
+        return $this->event;
+    }
+
+    public function setEvent(?Event $event): static
+    {
+        $this->event = $event;
+
+        return $this;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): static
+    {
+        $this->name = trim($name);
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
+
+        return $this;
+    }
+
+    public function getPriceCents(): int
+    {
+        return $this->priceCents;
+    }
+
+    public function setPriceCents(int $priceCents): static
+    {
+        $this->priceCents = $priceCents;
+
+        return $this;
+    }
+
+    public function isFree(): bool
+    {
+        return 0 === $this->priceCents;
+    }
+
+    public function getQuota(): int
+    {
+        return $this->quota;
+    }
+
+    public function setQuota(int $quota): static
+    {
+        $this->quota = $quota;
+
+        return $this;
+    }
+
+    public function getSold(): int
+    {
+        return $this->sold;
+    }
+
+    public function getRemaining(): int
+    {
+        return max(0, $this->quota - $this->sold);
+    }
+
+    public function isSoldOut(): bool
+    {
+        return 0 === $this->getRemaining();
+    }
+
+    public function getMaxPerOrder(): int
+    {
+        return $this->maxPerOrder;
+    }
+
+    public function setMaxPerOrder(int $maxPerOrder): static
+    {
+        $this->maxPerOrder = $maxPerOrder;
+
+        return $this;
+    }
+
+    public function getSalesStartAt(): ?\DateTimeImmutable
+    {
+        return $this->salesStartAt;
+    }
+
+    public function setSalesStartAt(?\DateTimeImmutable $salesStartAt): static
+    {
+        $this->salesStartAt = $salesStartAt;
+
+        return $this;
+    }
+
+    public function getSalesEndAt(): ?\DateTimeImmutable
+    {
+        return $this->salesEndAt;
+    }
+
+    public function setSalesEndAt(?\DateTimeImmutable $salesEndAt): static
+    {
+        $this->salesEndAt = $salesEndAt;
+
+        return $this;
+    }
+
+    public function getPosition(): int
+    {
+        return $this->position;
+    }
+
+    public function setPosition(int $position): static
+    {
+        $this->position = $position;
+
+        return $this;
+    }
+
+    /**
+     * On sale = event published, inside the sales window, before the event starts.
+     */
+    public function isOnSale(\DateTimeImmutable $now): bool
+    {
+        $event = $this->event;
+        if (null === $event || !$event->isPublished() || $event->hasStarted($now)) {
+            return false;
+        }
+        if (null !== $this->salesStartAt && $now < $this->salesStartAt) {
+            return false;
+        }
+
+        return null === $this->salesEndAt || $now < $this->salesEndAt;
+    }
+}

@@ -14,7 +14,16 @@
         ]
     },
     "dama/doctrine-test-bundle": {
-        "version": "v8.8.0"
+        "version": "8.8",
+        "recipe": {
+            "repo": "github.com/symfony/recipes-contrib",
+            "branch": "main",
+            "version": "8.3",
+            "ref": "dfc51177476fb39d014ed89944cde53dc3326d23"
+        },
+        "files": [
+            "config/packages/dama_doctrine_test_bundle.yaml"
+        ]
     },
     "doctrine/deprecations": {
         "version": "1.2",
@@ -77,7 +86,18 @@
         ]
     },
     "gesdinet/jwt-refresh-token-bundle": {
-        "version": "v3.1.0"
+        "version": "3.1",
+        "recipe": {
+            "repo": "github.com/symfony/recipes-contrib",
+            "branch": "main",
+            "version": "1.0",
+            "ref": "2390b4ed5c195e0b3f6dea45221f3b7c0af523a0"
+        },
+        "files": [
+            "config/packages/gesdinet_jwt_refresh_token.yaml",
+            "config/routes/gesdinet_jwt_refresh_token.yaml",
+            "src/Entity/RefreshToken.php"
+        ]
     },
     "lexik/jwt-authentication-bundle": {
         "version": "3.2",

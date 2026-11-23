@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Entity\Trait\TimestampableTrait;
+use App\Repository\UserRepository;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Constraints as Assert;
+
+#[ORM\Entity(repositoryClass: UserRepository::class)]
+#[ORM\Table(name: 'users')]
+#[ORM\HasLifecycleCallbacks]
+#[UniqueEntity(fields: ['email'], message: 'Un compte existe déjà avec cet e-mail.')]
+class User implements UserInterface, PasswordAuthenticatedUserInterface
+{
+    use TimestampableTrait;
+
+    public const string ROLE_CUSTOMER = 'ROLE_USER';
+    public const string ROLE_ORGANIZER = 'ROLE_ORGANIZER';
+    public const string ROLE_ADMIN = 'ROLE_ADMIN';
+
+    #[ORM\Id]
+    #[ORM\Column(type: UuidType::NAME, unique: true)]
+    private Uuid $id;
+
+    #[ORM\Column(length: 180, unique: true)]
+    #[Assert\NotBlank]
+    #[Assert\Email]
+    #[Assert\Length(max: 180)]
+    private string $email = '';
+
+    /** @var list<string> */
+    #[ORM\Column]
+    private array $roles = [];
+
+    /** Hashed password (never the plain one). */
+    #[ORM\Column]
+    private string $password = '';
+
+    #[ORM\Column(length: 80)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 80)]
+    private string $firstName = '';
+
+    #[ORM\Column(length: 80)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 80)]
+    private string $lastName = '';
+
+    /** Public name shown on events (organizers only). */
+    #[ORM\Column(length: 120, nullable: true)]
+    #[Assert\Length(max: 120)]
+    private ?string $organizationName = null;
+
+    public function __construct()
+    {
+        $this->id = Uuid::v7();
+    }
+
+    public function getId(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(string $email): static
+    {
+        $this->email = mb_strtolower(trim($email));
+
+        return $this;
+    }
+
+    public function getUserIdentifier(): string
+    {
+        \assert('' !== $this->email, 'A persisted user always has an e-mail.');
+
+        return $this->email;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getRoles(): array
+    {
+        // Every account is at least a customer.
+        return array_values(array_unique([...$this->roles, self::ROLE_CUSTOMER]));
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    public function setRoles(array $roles): static
+    {
+        $this->roles = array_values(array_unique($roles));
+
+        return $this;
+    }
+
+    public function isOrganizer(): bool
+    {
+        return \in_array(self::ROLE_ORGANIZER, $this->getRoles(), true);
+    }
+
+    public function getPassword(): string
+    {
+        return $this->password;
+    }
+
+    public function setPassword(string $hashedPassword): static
+    {
+        $this->password = $hashedPassword;
+
+        return $this;
+    }
+
+    public function getFirstName(): string
+    {
+        return $this->firstName;
+    }
+
+    public function setFirstName(string $firstName): static
+    {
+        $this->firstName = trim($firstName);
+
+        return $this;
+    }
+
+    public function getLastName(): string
+    {
+        return $this->lastName;
+    }
+
+    public function setLastName(string $lastName): static
+    {
+        $this->lastName = trim($lastName);
+
+        return $this;
+    }
+
+    public function getFullName(): string
+    {
+        return trim($this->firstName.' '.$this->lastName);
+    }
+
+    public function getOrganizationName(): ?string
+    {
+        return $this->organizationName;
+    }
+
+    public function setOrganizationName(?string $organizationName): static
+    {
+        $this->organizationName = $organizationName;
+
+        return $this;
+    }
+
+    /** Name displayed publicly as the organizer of an event. */
+    public function getDisplayName(): string
+    {
+        return $this->organizationName ?? $this->getFullName();
+    }
+}
