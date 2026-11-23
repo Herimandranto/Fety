@@ -1,0 +1,83 @@
+# Fety API — local stack
+#   docker compose up -d --wait                 # API + Postgres + Mailpit
+#   docker compose --profile worker up -d       # + Messenger consumer
+services:
+  php:
+    build:
+      context: .
+      target: frankenphp_dev
+    image: fety-api-dev
+    restart: unless-stopped
+    environment:
+      SERVER_NAME: ":80"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/${POSTGRES_DB:-fety}?serverVersion=16&charset=utf8
+      MAILER_DSN: smtp://mailer:1025
+      XDEBUG_MODE: "${XDEBUG_MODE:-off}"
+    volumes:
+      - ./:/app
+      # var/ (cache, logs) lives in a named volume: Windows/macOS bind mounts are slow
+      - app_var:/app/var
+      - app_vendor:/app/vendor
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "8000:80"
+    depends_on:
+      database:
+        condition: service_healthy
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  # Messenger consumer: async e-mails, PDF tickets, scheduled tasks
+  worker:
+    image: fety-api-dev
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_default", "--time-limit=3600", "--memory-limit=128M", "-vv"]
+    environment:
+      RUN_MIGRATIONS: "0"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/${POSTGRES_DB:-fety}?serverVersion=16&charset=utf8
+      MAILER_DSN: smtp://mailer:1025
+    volumes:
+      - ./:/app
+      - app_var:/app/var
+      - app_vendor:/app/vendor
+    depends_on:
+      - php
+    profiles: [worker]
+
+###> doctrine/doctrine-bundle ###
+  database:
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fety}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-fety}", "-U", "${POSTGRES_USER:-app}"]
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+    ports:
+      - "55432:5432"
+###< doctrine/doctrine-bundle ###
+
+###> symfony/mailer ###
+  mailer:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+###< symfony/mailer ###
+
+volumes:
+  app_var:
+  app_vendor:
+  caddy_data:
+  caddy_config:
+###> doctrine/doctrine-bundle ###
+  database_data:
+###< doctrine/doctrine-bundle ###
