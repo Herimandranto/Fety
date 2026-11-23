@@ -1,2 +1,44 @@
 gesdinet_jwt_refresh_token:
     refresh_token_class: App\Entity\RefreshToken
+    token_parameter_name: refresh_token
+
+    # 30 days, renewed on each use, but a session never lives longer than 90 days.
+    ttl: 2592000
+    single_use: true
+    max_session_lifetime: 7776000
+    # At most 10 devices signed in at once (the oldest session is revoked).
+    max_tokens_per_user: 10
+
+    # Only a hash is stored: a database dump cannot be used to refresh.
+    hash_tokens:
+        enabled: true
+        accept_stored_in_the_clear: false
+
+    # A refresh token used twice = stolen: the whole session family is revoked.
+    reuse_detection:
+        enabled: true
+
+    # Revoking a user's refresh tokens (password change) also kills their live JWTs.
+    block_jwts_on_revocation:
+        enabled: true
+        ttl: 960 # > lexik token_ttl (900)
+
+    rate_limiter:
+        enabled: true
+        limiter: limiter.token_refresh
+        key: ip
+
+    return_expiration: true
+
+    # The refresh token travels in an httpOnly cookie scoped to /api/auth:
+    # JavaScript can never read it (XSS-proof), and it is not sent to other endpoints.
+    cookie:
+        enabled: true
+        same_site: lax
+        path: /api/auth
+        http_only: true
+        secure: true
+        remove_token_from_body: true
+
+    api_platform:
+        enabled: true

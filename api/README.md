@@ -38,6 +38,23 @@ Pour l'autocomplétion de l'IDE, copier `vendor/` du conteneur vers l'hôte :
 docker compose cp php:/app/vendor ./
 ```
 
+## Authentification
+
+| Endpoint                   | Rôle                                                        |
+|----------------------------|-------------------------------------------------------------|
+| `POST /api/auth/register`  | Création de compte client ou organisateur (5/h par IP)      |
+| `POST /api/auth/login`     | JWT 15 min + refresh token en cookie httpOnly (5 essais/min) |
+| `POST /api/auth/refresh`   | Nouveau JWT ; le refresh token est renouvelé à chaque usage  |
+| `POST /api/auth/logout`    | Invalide le refresh token et met le JWT en liste noire      |
+| `GET/PATCH /api/me`        | Profil de l'utilisateur connecté                            |
+| `POST /api/me/password`    | Changement de mot de passe, déconnecte toutes les sessions  |
+
+Refresh tokens : stockés hachés, usage unique, détection de rejeu (un token volé
+et rejoué révoque toute la session), 10 appareils max, session de 90 jours max.
+
+Comptes de démo (`make fixtures`) : `admin@fety.test`, `orga@fety.test`,
+`orga2@fety.test`, `client@fety.test` — mot de passe `demo1234`.
+
 ## Stack
 
 - Symfony 8.1, API Platform 5, Doctrine ORM 3, PostgreSQL 16

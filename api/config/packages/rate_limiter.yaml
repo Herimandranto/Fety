@@ -1,0 +1,13 @@
+framework:
+    rate_limiter:
+        # Refresh endpoint (see gesdinet_jwt_refresh_token.rate_limiter)
+        token_refresh:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+
+        # Account creation, per IP address
+        registration:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'

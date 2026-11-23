@@ -4,13 +4,23 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
+use App\Dto\Auth\ChangePasswordRequest;
+use App\Dto\Auth\RegistrationRequest;
 use App\Entity\Trait\TimestampableTrait;
 use App\Repository\UserRepository;
+use App\State\Auth\ChangePasswordProcessor;
+use App\State\Auth\CurrentUserProvider;
+use App\State\Auth\RegisterUserProcessor;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -18,6 +28,48 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'users')]
 #[ORM\HasLifecycleCallbacks]
 #[UniqueEntity(fields: ['email'], message: 'Un compte existe déjà avec cet e-mail.')]
+#[ApiResource(
+    operations: [
+        new Post(
+            uriTemplate: '/auth/register',
+            status: 201,
+            description: 'Crée un compte client ou organisateur.',
+            input: RegistrationRequest::class,
+            processor: RegisterUserProcessor::class,
+            name: 'auth_register',
+        ),
+        new Get(
+            uriTemplate: '/me',
+            description: 'Profil de l\'utilisateur connecté.',
+            security: "is_granted('ROLE_USER')",
+            provider: CurrentUserProvider::class,
+            name: 'me_get',
+        ),
+        new Patch(
+            uriTemplate: '/me',
+            description: 'Modifie le profil de l\'utilisateur connecté.',
+            security: "is_granted('ROLE_USER')",
+            denormalizationContext: ['groups' => ['me:update']],
+            provider: CurrentUserProvider::class,
+            // No {id} in the URI: API Platform would skip the provider by default.
+            read: true,
+            name: 'me_update',
+        ),
+        new Post(
+            uriTemplate: '/me/password',
+            status: 204,
+            description: 'Change le mot de passe puis déconnecte toutes les sessions.',
+            security: "is_granted('ROLE_USER')",
+            input: ChangePasswordRequest::class,
+            output: false,
+            processor: ChangePasswordProcessor::class,
+            name: 'me_password',
+        ),
+        // Canonical IRI of a user: readable by the user themself or an admin only.
+        new Get(security: "is_granted('ROLE_ADMIN') or object == user"),
+    ],
+    normalizationContext: ['groups' => ['user:read']],
+)]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     use TimestampableTrait;
@@ -28,35 +80,41 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
+    #[Groups(['user:read'])]
     private Uuid $id;
 
     #[ORM\Column(length: 180, unique: true)]
     #[Assert\NotBlank]
     #[Assert\Email]
     #[Assert\Length(max: 180)]
+    #[Groups(['user:read'])]
     private string $email = '';
 
     /** @var list<string> */
     #[ORM\Column]
+    #[Groups(['user:read'])]
     private array $roles = [];
 
-    /** Hashed password (never the plain one). */
+    /** Hashed password (never the plain one, never serialized). */
     #[ORM\Column]
     private string $password = '';
 
     #[ORM\Column(length: 80)]
     #[Assert\NotBlank]
     #[Assert\Length(max: 80)]
+    #[Groups(['user:read', 'me:update'])]
     private string $firstName = '';
 
     #[ORM\Column(length: 80)]
     #[Assert\NotBlank]
     #[Assert\Length(max: 80)]
+    #[Groups(['user:read', 'me:update'])]
     private string $lastName = '';
 
     /** Public name shown on events (organizers only). */
     #[ORM\Column(length: 120, nullable: true)]
     #[Assert\Length(max: 120)]
+    #[Groups(['user:read', 'me:update'])]
     private ?string $organizationName = null;
 
     public function __construct()

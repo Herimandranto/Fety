@@ -2,3 +2,18 @@ lexik_jwt_authentication:
     secret_key: '%env(resolve:JWT_SECRET_KEY)%'
     public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
     pass_phrase: '%env(JWT_PASSPHRASE)%'
+
+    # Short-lived access token: the refresh token (30 days, rotated) renews it.
+    token_ttl: 900
+    clock_skew: 30
+
+    # A JWT presented on logout is blocklisted until it expires.
+    blocklist_token:
+        enabled: true
+        cache: cache.app
+
+    # Documents POST /api/auth/login in the OpenAPI spec.
+    api_platform:
+        check_path: /api/auth/login
+        username_path: email
+        password_path: password
