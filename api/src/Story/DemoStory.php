@@ -43,11 +43,11 @@ final class DemoStory extends Story
         UserFactory::createMany(8);
 
         $venues = [
-            'arena' => VenueFactory::createOne(['name' => 'Arena Seine', 'address' => '12 quai de la Gare', 'city' => 'Paris', 'capacity' => 6000, 'latitude' => '48.835800', 'longitude' => '2.377800', 'createdBy' => $productions]),
-            'cabaret' => VenueFactory::createOne(['name' => 'Le Cabaret des Pentes', 'address' => '5 montée de la Grande-Côte', 'city' => 'Lyon', 'capacity' => 350, 'latitude' => '45.770600', 'longitude' => '4.831500', 'createdBy' => $productions]),
-            'docks' => VenueFactory::createOne(['name' => 'Les Docks du Sud', 'address' => '40 boulevard des Dames', 'city' => 'Marseille', 'capacity' => 2500, 'latitude' => '43.307000', 'longitude' => '5.366500', 'createdBy' => $lumiere]),
-            'hangar' => VenueFactory::createOne(['name' => 'Hangar 14', 'address' => 'Quai des Chartrons', 'city' => 'Bordeaux', 'capacity' => 1200, 'latitude' => '44.856700', 'longitude' => '-0.566000', 'createdBy' => $lumiere]),
-            'tana' => VenueFactory::createOne(['name' => 'Esplanade d\'Anosy', 'address' => 'Lac Anosy', 'city' => 'Antananarivo', 'country' => 'MG', 'capacity' => 4000, 'latitude' => '-18.917000', 'longitude' => '47.524000', 'createdBy' => $productions]),
+            'arena' => VenueFactory::createOne(['name' => 'Arena Seine', 'address' => '12 quai de la Gare', 'city' => 'Paris', 'capacity' => 6000, 'latitude' => 48.835800, 'longitude' => 2.377800, 'createdBy' => $productions]),
+            'cabaret' => VenueFactory::createOne(['name' => 'Le Cabaret des Pentes', 'address' => '5 montée de la Grande-Côte', 'city' => 'Lyon', 'capacity' => 350, 'latitude' => 45.770600, 'longitude' => 4.831500, 'createdBy' => $productions]),
+            'docks' => VenueFactory::createOne(['name' => 'Les Docks du Sud', 'address' => '40 boulevard des Dames', 'city' => 'Marseille', 'capacity' => 2500, 'latitude' => 43.307000, 'longitude' => 5.366500, 'createdBy' => $lumiere]),
+            'hangar' => VenueFactory::createOne(['name' => 'Hangar 14', 'address' => 'Quai des Chartrons', 'city' => 'Bordeaux', 'capacity' => 1200, 'latitude' => 44.856700, 'longitude' => -0.566000, 'createdBy' => $lumiere]),
+            'tana' => VenueFactory::createOne(['name' => 'Esplanade d\'Anosy', 'address' => 'Lac Anosy', 'city' => 'Antananarivo', 'country' => 'MG', 'capacity' => 4000, 'latitude' => -18.917000, 'longitude' => 47.524000, 'createdBy' => $productions]),
         ];
 
         $events = [

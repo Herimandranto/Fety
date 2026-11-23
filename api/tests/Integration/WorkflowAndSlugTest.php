@@ -8,6 +8,7 @@ use App\Entity\Order;
 use App\Enum\EventStatus;
 use App\Enum\OrderStatus;
 use App\Factory\EventFactory;
+use App\Factory\TicketTypeFactory;
 use App\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Workflow\Exception\NotEnabledTransitionException;
@@ -22,9 +23,13 @@ final class WorkflowAndSlugTest extends KernelTestCase
 
     public function testPublishingAnEventSetsPublishedAt(): void
     {
-        $event = EventFactory::createOne();
+        $event = EventFactory::new()->startingIn(10)->create();
         $workflow = $this->workflow('event_publishing');
 
+        // Guard listener: no ticket type yet → publish is blocked.
+        self::assertSame(['cancel'], array_map(static fn ($t) => $t->getName(), $workflow->getEnabledTransitions($event)));
+
+        $event->addTicketType(TicketTypeFactory::createOne(['event' => $event, 'quota' => 10]));
         self::assertSame(['publish', 'cancel'], array_map(static fn ($t) => $t->getName(), $workflow->getEnabledTransitions($event)));
 
         $workflow->apply($event, 'publish');

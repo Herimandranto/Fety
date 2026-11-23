@@ -224,6 +224,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /** Name displayed publicly as the organizer of an event. */
+    #[Groups(['event:list'])]
     public function getDisplayName(): string
     {
         return $this->organizationName ?? $this->getFullName();

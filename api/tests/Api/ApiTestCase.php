@@ -45,7 +45,12 @@ abstract class ApiTestCase extends BaseApiTestCase
         ]);
     }
 
-    /** Client already carrying a valid JWT for $user. */
+    /**
+     * Client already carrying a valid JWT for $user.
+     *
+     * Careful: API Platform's test client is a shared service. Calling client()
+     * or clientAs() again changes the identity of every Client variable.
+     */
     protected static function clientAs(User $user): Client
     {
         $client = static::client();

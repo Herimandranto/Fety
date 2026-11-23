@@ -55,6 +55,23 @@ et rejoué révoque toute la session), 10 appareils max, session de 90 jours max
 Comptes de démo (`make fixtures`) : `admin@fety.test`, `orga@fety.test`,
 `orga2@fety.test`, `client@fety.test` — mot de passe `demo1234`.
 
+## Catalogue et back-office organisateur
+
+| Endpoint                                   | Qui                       |
+|--------------------------------------------|---------------------------|
+| `GET /api/events`                          | Public : publiés, à venir |
+| `GET /api/events/{id}`                     | Public (brouillon : 404 sauf organisateur/admin) |
+| `POST/PATCH/DELETE /api/events…`           | Organisateur propriétaire (DELETE : brouillons) |
+| `POST /api/events/{id}/publish`            | Workflow + règles (billets, capacité, date) |
+| `POST /api/events/{id}/cancel`             | Workflow, raison obligatoire |
+| `GET /api/organizer/events[/{id}]`         | Ses événements, tous statuts, avec ventes |
+| `POST/PATCH/DELETE /api/ticket_types…`     | Quotas ≤ capacité de la salle, quota ≥ vendus |
+| `/api/promo_codes`                         | Organisateur, ses événements uniquement |
+| `/api/venues`                              | Lecture publique, écriture par le créateur |
+
+Filtres du catalogue : `q` (titre, salle, ville), `category`, `city`, `slug`,
+`startsAt[gte|lte|between]`, `order[startsAt|title|publishedAt]`, `page`, `itemsPerPage`.
+
 ## Stack
 
 - Symfony 8.1, API Platform 5, Doctrine ORM 3, PostgreSQL 16
