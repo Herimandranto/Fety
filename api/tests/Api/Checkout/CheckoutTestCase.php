@@ -11,6 +11,9 @@ use App\Factory\EventFactory;
 use App\Factory\TicketTypeFactory;
 use App\Tests\Api\ApiTestCase;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 abstract class CheckoutTestCase extends ApiTestCase
 {
@@ -41,6 +44,34 @@ abstract class CheckoutTestCase extends ApiTestCase
         ))];
 
         return null === $promoCode ? $body : $body + ['promoCode' => $promoCode];
+    }
+
+    /**
+     * Plays the worker: handles every message waiting in the in-memory
+     * "async" transport, including those dispatched by the handlers themselves.
+     *
+     * Call it right after the request that queued the messages: the kernel
+     * reboots on the next request and the in-memory transport is emptied.
+     *
+     * @return list<class-string> classes of the handled messages, in order
+     */
+    protected static function runWorker(): array
+    {
+        $container = static::getContainer();
+        $transport = $container->get('messenger.transport.async');
+        \assert($transport instanceof InMemoryTransport);
+        $bus = $container->get(MessageBusInterface::class);
+
+        $handled = [];
+        while ([] !== $envelopes = [...$transport->get()]) {
+            foreach ($envelopes as $envelope) {
+                $bus->dispatch($envelope->with(new ReceivedStamp('async')));
+                $transport->ack($envelope);
+                $handled[] = $envelope->getMessage()::class;
+            }
+        }
+
+        return $handled;
     }
 
     /** Read straight from the database: the kernel (and its entity manager) reboots between requests. */

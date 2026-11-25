@@ -18,6 +18,10 @@ framework:
 
         routing:
             Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            App\Message\ProcessPaymentEvent: async
+            App\Message\RefundPayment: async
+            App\Message\CancelCheckoutSession: async
+            App\Message\SettleCancelledEvent: async
 
 when@test:
     framework:

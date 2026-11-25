@@ -6,10 +6,14 @@ namespace App\Checkout;
 
 use ApiPlatform\Validator\Exception\ValidationException;
 use App\Entity\Order;
+use App\Enum\PaymentOutcome;
+use App\Message\RefundPayment;
+use App\Payment\PaymentNotification;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
@@ -20,10 +24,10 @@ use Symfony\Component\Workflow\WorkflowInterface;
  * the customer cancels while the expiry job runs, a payment webhook arrives
  * at the very second the hold ends...
  *
- * Every transition runs in a transaction holding a row lock on the order
+ * Every change runs in a transaction holding a row lock on the order
  * (SELECT … FOR UPDATE) and re-reads its status: the second actor waits,
- * then sees the new status and the transition is refused. Seats are thus
- * released exactly once (see ReleaseHeldSeatsListener).
+ * then sees the new status and acts accordingly. Seats are thus released
+ * exactly once (see ReleaseHeldSeatsListener) and an order is paid once.
  */
 final readonly class OrderLifecycle
 {
@@ -32,21 +36,18 @@ final readonly class OrderLifecycle
         #[Target('order')]
         private WorkflowInterface $orderWorkflow,
         private ClockInterface $clock,
+        private MessageBusInterface $bus,
     ) {
     }
 
     /** Customer gives up a pending order: seats go back on sale right away. */
     public function cancel(Order $order): Order
     {
-        $this->transition($order, 'cancel', function (Order $order): bool {
-            if (!$this->orderWorkflow->can($order, 'cancel')) {
-                throw new ValidationException(new ConstraintViolationList([new ConstraintViolation(\sprintf('Impossible d\'annuler une commande au statut « %s ».', $order->getStatus()->value), null, [], $order, 'status', null)]));
-            }
+        return $this->locked($order, function (Order $order): Order {
+            $this->applyOrRefuse($order, 'cancel', 'Impossible d\'annuler une commande au statut « %s ».');
 
-            return true;
+            return $order;
         });
-
-        return $order;
     }
 
     /**
@@ -61,17 +62,98 @@ final readonly class OrderLifecycle
             return false;
         }
 
-        return $this->transition($order, 'expire', fn (Order $order): bool => $this->orderWorkflow->can($order, 'expire')
-            && $order->getExpiresAt() <= $this->clock->now());
+        return $this->locked($order, function (Order $order): bool {
+            if (!$this->orderWorkflow->can($order, 'expire') || $order->getExpiresAt() > $this->clock->now()) {
+                return false;
+            }
+            $this->orderWorkflow->apply($order, 'expire');
+
+            return true;
+        });
     }
 
     /**
-     * @param callable(Order): bool $shouldApply runs after the lock, on fresh data;
-     *                                           returns false to skip silently, throws to refuse
+     * The provider says the order was paid. Decides what that payment means:
+     * normally the order becomes paid (tickets issued); if it can no longer
+     * be paid — expired, cancelled, already paid by another checkout page,
+     * wrong amount — the money must go back (refund queued here).
      *
-     * @return bool whether the transition was applied
+     * A pending order past its hold time is still accepted: until the expiry
+     * job has run, its seats are still held.
      */
-    private function transition(Order $order, string $transition, callable $shouldApply): bool
+    public function confirmPayment(PaymentNotification $payment): PaymentOutcome
+    {
+        $order = $this->entityManager->find(Order::class, $payment->orderId);
+        if (null === $order) {
+            return PaymentOutcome::UnknownOrder;
+        }
+
+        $outcome = $this->locked($order, function (Order $order) use ($payment): PaymentOutcome {
+            if (null !== $order->getPaidAt()) {
+                return $order->getPaymentReference() === $payment->paymentReference
+                    ? PaymentOutcome::AlreadyPaid
+                    : PaymentOutcome::DuplicateRefunded;
+            }
+            if (!$this->orderWorkflow->can($order, 'pay')) {
+                return PaymentOutcome::LateRefunded;
+            }
+            if ($payment->amountCents !== $order->getTotalCents() || $payment->currency !== $order->getCurrency()) {
+                return PaymentOutcome::MismatchRefunded;
+            }
+
+            $order->markPaid($payment->provider, $payment->paymentReference, $this->clock->now());
+            $this->orderWorkflow->apply($order, 'pay');
+
+            return PaymentOutcome::Paid;
+        });
+
+        if ($outcome->needsRefund()) {
+            $this->bus->dispatch(new RefundPayment($payment->provider, $payment->paymentReference, $payment->amountCents, 'refund-'.$payment->paymentReference));
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Organizer/admin refunds a paid order (or the event was cancelled):
+     * tickets are voided, seats go back on sale, the money transfer is queued
+     * in the same transaction — it will happen, with retries, or nothing does.
+     */
+    public function refund(Order $order): Order
+    {
+        return $this->locked($order, function (Order $order): Order {
+            $this->applyOrRefuse($order, 'refund', 'Impossible de rembourser une commande au statut « %s ».');
+
+            $reference = $order->getPaymentReference();
+            $provider = $order->getPaymentProvider();
+            if (null !== $reference && null !== $provider && !$order->isFree()) {
+                $this->bus->dispatch(new RefundPayment($provider, $reference, $order->getTotalCents(), 'refund-'.$reference));
+            }
+
+            return $order;
+        });
+    }
+
+    private function applyOrRefuse(Order $order, string $transition, string $message): void
+    {
+        if (!$this->orderWorkflow->can($order, $transition)) {
+            throw new ValidationException(new ConstraintViolationList([new ConstraintViolation(\sprintf($message, $order->getStatus()->value), null, [], $order, 'status', null)]));
+        }
+
+        $this->orderWorkflow->apply($order, $transition);
+    }
+
+    /**
+     * Runs $work on a freshly re-read, row-locked order, in a transaction,
+     * and flushes. The lock is held until commit.
+     *
+     * @template T
+     *
+     * @param callable(Order): T $work
+     *
+     * @return T
+     */
+    private function locked(Order $order, callable $work): mixed
     {
         $connection = $this->entityManager->getConnection();
         $connection->beginTransaction();
@@ -80,12 +162,9 @@ final readonly class OrderLifecycle
             // (find() with a lock would not reload an already managed entity.)
             $this->entityManager->refresh($order, LockMode::PESSIMISTIC_WRITE);
 
-            $applied = $shouldApply($order);
-            if ($applied) {
-                $this->orderWorkflow->apply($order, $transition);
-                $this->entityManager->flush();
-            }
+            $result = $work($order);
 
+            $this->entityManager->flush();
             $connection->commit();
         } catch (\Throwable $e) {
             $connection->rollBack();
@@ -93,6 +172,6 @@ final readonly class OrderLifecycle
             throw $e;
         }
 
-        return $applied;
+        return $result;
     }
 }

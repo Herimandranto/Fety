@@ -12,9 +12,13 @@ use App\Doctrine\Extension\OrderOwnerExtension;
 use App\Dto\Order\CreateOrderRequest;
 use App\Entity\Trait\TimestampableTrait;
 use App\Enum\OrderStatus;
+use App\Payment\CheckoutRedirect;
 use App\Repository\OrderRepository;
 use App\State\Order\CancelOrderProcessor;
+use App\State\Order\FakePaymentProcessor;
 use App\State\Order\PlaceOrderProcessor;
+use App\State\Order\RefundOrderProcessor;
+use App\State\Order\StartCheckoutProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -65,6 +69,41 @@ use Symfony\Component\Uid\Uuid;
             validate: false,
             processor: CancelOrderProcessor::class,
             name: 'order_cancel',
+        ),
+        new Post(
+            uriTemplate: '/orders/{id}/checkout',
+            status: 200,
+            description: 'Ouvre la page de paiement du prestataire et renvoie son URL.',
+            security: "is_granted('ORDER_PAY', object)",
+            normalizationContext: ['groups' => ['checkout:read']],
+            output: CheckoutRedirect::class,
+            read: true,
+            deserialize: false,
+            validate: false,
+            processor: StartCheckoutProcessor::class,
+            name: 'order_checkout',
+        ),
+        new Post(
+            uriTemplate: '/orders/{id}/fake-payment',
+            status: 202,
+            description: 'Démo : simule le paiement (prestataire « fake »). La commande passe « paid » après traitement asynchrone.',
+            security: "is_granted('ORDER_PAY', object)",
+            read: true,
+            deserialize: false,
+            validate: false,
+            processor: FakePaymentProcessor::class,
+            name: 'order_fake_payment',
+        ),
+        new Post(
+            uriTemplate: '/orders/{id}/refund',
+            status: 200,
+            description: 'Rembourse une commande payée : billets annulés, places remises en vente, virement retour mis en file.',
+            security: "is_granted('ORDER_REFUND', object)",
+            read: true,
+            deserialize: false,
+            validate: false,
+            processor: RefundOrderProcessor::class,
+            name: 'order_refund',
         ),
     ],
     normalizationContext: ['groups' => ['order:read']],

@@ -49,6 +49,8 @@ security:
     access_control:
         - { path: ^/api/auth/, roles: PUBLIC_ACCESS }
         - { path: ^/api/docs, roles: PUBLIC_ACCESS }
+        # Payment providers: authenticated by their signature, not by a JWT.
+        - { path: ^/api/webhooks/, roles: PUBLIC_ACCESS }
 
 when@test:
     security:

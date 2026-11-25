@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Enum\OrderStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -46,6 +47,26 @@ class OrderRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * @param list<OrderStatus> $statuses
+     *
+     * @return list<Uuid>
+     */
+    public function findIdsByEventAndStatus(Uuid $eventId, array $statuses): array
+    {
+        /** @var list<array{id: Uuid}> $rows */
+        $rows = $this->createQueryBuilder('o')
+            ->select('o.id')
+            ->where('IDENTITY(o.event) = :event')
+            ->andWhere('o.status IN (:statuses)')
+            ->setParameter('event', $eventId, UuidType::NAME)
+            ->setParameter('statuses', $statuses)
+            ->getQuery()
+            ->getResult();
+
+        return array_column($rows, 'id');
     }
 
     /**

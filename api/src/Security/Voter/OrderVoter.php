@@ -12,11 +12,13 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- *  - ORDER_VIEW   the customer, the event's organizer (customer service), an admin
- *  - ORDER_CANCEL the customer only (an organizer refunds, never cancels for someone).
+ *  - ORDER_VIEW    the customer, the event's organizer (customer service), an admin
+ *  - ORDER_CANCEL  the customer only (an organizer refunds, never cancels for someone)
+ *  - ORDER_PAY     the customer only
+ *  - ORDER_REFUND  the event's organizer or an admin (never the customer: that is a refund request).
  *
- * Whether the order can still be cancelled (status) is the workflow's
- * business, not the voter's: a refused transition is a 422, not a 403.
+ * Whether the order can still be cancelled/paid/refunded (status) is the
+ * workflow's business, not the voter's: a refused transition is a 422, not a 403.
  *
  * @extends Voter<string, Order>
  */
@@ -24,6 +26,8 @@ final class OrderVoter extends Voter
 {
     public const string VIEW = 'ORDER_VIEW';
     public const string CANCEL = 'ORDER_CANCEL';
+    public const string PAY = 'ORDER_PAY';
+    public const string REFUND = 'ORDER_REFUND';
 
     public function __construct(
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
@@ -32,7 +36,7 @@ final class OrderVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return \in_array($attribute, [self::VIEW, self::CANCEL], true) && $subject instanceof Order;
+        return \in_array($attribute, [self::VIEW, self::CANCEL, self::PAY, self::REFUND], true) && $subject instanceof Order;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
@@ -43,12 +47,13 @@ final class OrderVoter extends Voter
         }
 
         $isCustomer = $subject->getCustomer() === $user;
+        $managesEvent = fn (): bool => $subject->getEvent()->getOrganizer() === $user
+            || $this->accessDecisionManager->decide($token, ['ROLE_ADMIN']);
 
         return match ($attribute) {
-            self::VIEW => $isCustomer
-                || $subject->getEvent()->getOrganizer() === $user
-                || $this->accessDecisionManager->decide($token, ['ROLE_ADMIN']),
-            self::CANCEL => $isCustomer,
+            self::VIEW => $isCustomer || $managesEvent(),
+            self::CANCEL, self::PAY => $isCustomer,
+            self::REFUND => $managesEvent(),
             default => false,
         };
     }
