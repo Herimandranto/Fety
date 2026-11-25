@@ -10,9 +10,11 @@ use App\Factory\UserFactory;
 use App\Message\CancelCheckoutSession;
 use App\Message\ProcessPaymentEvent;
 use App\Message\RefundPayment;
+use App\Message\SendOrderConfirmation;
 use App\Message\SettleCancelledEvent;
 use App\Payment\Gateway\FakeGateway;
 use App\Tests\Api\Checkout\CheckoutTestCase;
+use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 
 final class PaymentTest extends CheckoutTestCase
 {
@@ -31,7 +33,7 @@ final class PaymentTest extends CheckoutTestCase
         self::assertResponseStatusCodeSame(202);
         self::assertJsonContains(['status' => 'pending']); // confirmed by the worker, not by the request
 
-        self::assertSame([ProcessPaymentEvent::class], self::runWorker());
+        self::assertSame([ProcessPaymentEvent::class, SendOrderConfirmation::class, SendEmailMessage::class], self::runWorker());
 
         $paid = $client->request('GET', '/api/orders/'.$order['id'])->toArray();
         self::assertSame('paid', $paid['status']);
@@ -51,7 +53,7 @@ final class PaymentTest extends CheckoutTestCase
         $this->postStripe($client, $payload);
         self::assertResponseIsSuccessful();
         self::assertJsonContains(['duplicate' => false]);
-        self::assertSame([ProcessPaymentEvent::class], self::runWorker());
+        self::assertSame([ProcessPaymentEvent::class, SendOrderConfirmation::class, SendEmailMessage::class], self::runWorker());
 
         // Stripe delivers "at least once": the same event again changes nothing.
         $this->postStripe($client, $payload);

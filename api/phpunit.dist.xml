@@ -15,6 +15,8 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- compose sets MAILER_DSN for the container: tests must never send real mail -->
+        <server name="MAILER_DSN" value="null://null" force="true" />
     </php>
 
     <testsuites>

@@ -7,6 +7,7 @@ namespace App\EventListener;
 use App\Entity\Event;
 use App\Entity\Order;
 use App\Message\CancelCheckoutSession;
+use App\Message\SendOrderConfirmation;
 use App\Message\SettleCancelledEvent;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Workflow\Attribute\AsTransitionListener;
@@ -21,6 +22,18 @@ final readonly class PaymentFollowUpListener
     public function __construct(
         private MessageBusInterface $bus,
     ) {
+    }
+
+    /**
+     * Paid (or free) order: tickets by e-mail. Queued in the payment's
+     * transaction: no e-mail for a payment that was rolled back.
+     *
+     * @param TransitionEvent<Order> $event
+     */
+    #[AsTransitionListener(workflow: 'order', transition: 'pay')]
+    public function sendTickets(TransitionEvent $event): void
+    {
+        $this->bus->dispatch(new SendOrderConfirmation($event->getSubject()->getId()));
     }
 
     /**

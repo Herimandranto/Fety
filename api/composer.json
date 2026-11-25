@@ -44,7 +44,9 @@
         "symfony/uid": "8.1.*",
         "symfony/validator": "8.1.*",
         "symfony/workflow": "8.1.*",
-        "symfony/yaml": "8.1.*"
+        "symfony/yaml": "8.1.*",
+        "twig/cssinliner-extra": "^3.26",
+        "twig/extra-bundle": "^3.31"
     },
     "require-dev": {
         "api-platform/test": "^5.0",

@@ -22,6 +22,7 @@ framework:
             App\Message\RefundPayment: async
             App\Message\CancelCheckoutSession: async
             App\Message\SettleCancelledEvent: async
+            App\Message\SendOrderConfirmation: async
 
 when@test:
     framework:

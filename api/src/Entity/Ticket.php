@@ -4,24 +4,47 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use App\Doctrine\Extension\TicketOwnerExtension;
 use App\Enum\TicketStatus;
 use App\Repository\TicketRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Uid\Uuid;
 
 /**
  * One admission. The QR code printed on the PDF encodes $code;
  * scanning it at the entrance marks the ticket as used (only once).
+ *
+ * Read-only resource: tickets are issued by the "pay" transition and
+ * consumed by the scan endpoint (TicketScanController).
  */
 #[ORM\Entity(repositoryClass: TicketRepository::class)]
 #[ORM\Table(name: 'tickets')]
 #[ORM\Index(name: 'idx_ticket_event_status', columns: ['event_id', 'status'])]
+#[ApiResource(
+    operations: [
+        new GetCollection(
+            uriTemplate: '/me/tickets',
+            description: 'Les billets de l\'utilisateur connecté (le code est le contenu du QR code).',
+            security: "is_granted('ROLE_USER')",
+            order: ['issuedAt' => 'DESC', 'id' => 'ASC'],
+            name: TicketOwnerExtension::MY_TICKETS,
+        ),
+        new Get(security: "object.getOrder().getCustomer() == user or is_granted('EVENT_MANAGE', object.getEvent())"),
+    ],
+    // order:read brings the event summary (title, dates...) along.
+    normalizationContext: ['groups' => ['ticket:read', 'order:read']],
+)]
 class Ticket
 {
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
+    #[Groups(['ticket:read'])]
     private Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'tickets')]
@@ -31,19 +54,24 @@ class Ticket
     /** Denormalized from orderItem → order → event: scanning queries stay a single indexed lookup. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['ticket:read'])]
     private Event $event;
 
     /** 20 random hex chars (80 bits): impossible to guess. */
     #[ORM\Column(length: 32, unique: true)]
+    #[Groups(['ticket:read'])]
     private string $code;
 
     #[ORM\Column(length: 160, nullable: true)]
+    #[Groups(['ticket:read'])]
     private ?string $holderName = null;
 
     #[ORM\Column(length: 20, enumType: TicketStatus::class)]
+    #[Groups(['ticket:read'])]
     private TicketStatus $status = TicketStatus::Valid;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['ticket:read'])]
     private ?\DateTimeImmutable $usedAt = null;
 
     #[ORM\ManyToOne]
@@ -51,6 +79,7 @@ class Ticket
     private ?User $scannedBy = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[Groups(['ticket:read'])]
     private \DateTimeImmutable $issuedAt;
 
     public function __construct(OrderItem $orderItem)
@@ -76,6 +105,23 @@ class Ticket
     public function getEvent(): Event
     {
         return $this->event;
+    }
+
+    public function getOrder(): Order
+    {
+        return $this->orderItem->getOrder();
+    }
+
+    #[Groups(['ticket:read'])]
+    public function getTicketTypeLabel(): string
+    {
+        return $this->orderItem->getLabel();
+    }
+
+    #[Groups(['ticket:read'])]
+    public function getOrderReference(): string
+    {
+        return $this->getOrder()->getReference();
     }
 
     public function getCode(): string
