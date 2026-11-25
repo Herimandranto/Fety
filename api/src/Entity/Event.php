@@ -130,7 +130,7 @@ class Event
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
-    #[Groups(['event:list'])]
+    #[Groups(['event:list', 'order:read'])]
     private Uuid $id;
 
     /** Set server-side from the authenticated organizer (AssignOwnerProcessor). */
@@ -148,12 +148,12 @@ class Event
     #[ORM\Column(length: 150)]
     #[Assert\NotBlank]
     #[Assert\Length(min: 3, max: 150)]
-    #[Groups(['event:list', 'event:write'])]
+    #[Groups(['event:list', 'order:read', 'event:write'])]
     private string $title = '';
 
     /** Generated from the title on creation (see EventSlugListener). */
     #[ORM\Column(length: 180, unique: true)]
-    #[Groups(['event:list'])]
+    #[Groups(['event:list', 'order:read'])]
     private string $slug = '';
 
     #[ORM\Column(type: Types::TEXT)]
@@ -169,19 +169,19 @@ class Event
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Assert\NotNull]
     #[Assert\GreaterThan('now', message: 'L\'événement doit commencer dans le futur.', groups: ['event:create'])]
-    #[Groups(['event:list', 'event:write'])]
+    #[Groups(['event:list', 'order:read', 'event:write'])]
     private ?\DateTimeImmutable $startsAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     #[Assert\NotNull]
     #[Assert\GreaterThan(propertyPath: 'startsAt', message: 'La fin doit être postérieure au début.')]
-    #[Groups(['event:list', 'event:write'])]
+    #[Groups(['event:list', 'order:read', 'event:write'])]
     private ?\DateTimeImmutable $endsAt = null;
 
     /** IANA time zone used to display dates to attendees. */
     #[ORM\Column(length: 64)]
     #[Assert\Timezone]
-    #[Groups(['event:list', 'event:write'])]
+    #[Groups(['event:list', 'order:read', 'event:write'])]
     private string $timezone = 'Europe/Paris';
 
     /** ISO 4217 code. All ticket prices of the event use this currency. */
@@ -193,7 +193,7 @@ class Event
     #[ORM\Column(length: 500, nullable: true)]
     #[Assert\Url(requireTld: true)]
     #[Assert\Length(max: 500)]
-    #[Groups(['event:list', 'event:write'])]
+    #[Groups(['event:list', 'order:read', 'event:write'])]
     private ?string $coverImageUrl = null;
 
     /** Managed only by the "event_publishing" workflow. */

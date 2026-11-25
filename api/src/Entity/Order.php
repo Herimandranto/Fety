@@ -4,34 +4,83 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Post;
+use App\Doctrine\Extension\OrderOwnerExtension;
+use App\Dto\Order\CreateOrderRequest;
 use App\Entity\Trait\TimestampableTrait;
 use App\Enum\OrderStatus;
 use App\Repository\OrderRepository;
+use App\State\Order\CancelOrderProcessor;
+use App\State\Order\PlaceOrderProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Uid\Uuid;
 
 /**
  * A customer's purchase for ONE event. Amounts are frozen at creation:
  * later price changes on the ticket types never alter an existing order.
+ *
+ * Never written by the client directly: POST /orders takes a cart
+ * (CreateOrderRequest), every amount is computed server-side.
  */
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
 #[ORM\Table(name: 'orders')] // "order" is a reserved SQL word
 #[ORM\Index(name: 'idx_order_status_expires', columns: ['status', 'expires_at'])]
+#[ORM\Index(name: 'idx_order_customer_created', columns: ['customer_id', 'created_at'])]
 #[ORM\HasLifecycleCallbacks]
+#[ApiResource(
+    operations: [
+        new Post(
+            uriTemplate: '/orders',
+            description: 'Crée une commande à partir d\'un panier : les places sont bloquées pendant le délai de paiement.',
+            security: "is_granted('ROLE_USER')",
+            input: CreateOrderRequest::class,
+            processor: PlaceOrderProcessor::class,
+            name: 'order_create',
+        ),
+        new GetCollection(
+            uriTemplate: '/me/orders',
+            description: 'Les commandes de l\'utilisateur connecté, les plus récentes d\'abord.',
+            security: "is_granted('ROLE_USER')",
+            // createdAt has second precision; UUID v7 ids are time-ordered too.
+            order: ['createdAt' => 'DESC', 'id' => 'DESC'],
+            name: OrderOwnerExtension::MY_ORDERS,
+        ),
+        new Get(security: "is_granted('ORDER_VIEW', object)"),
+        new Post(
+            uriTemplate: '/orders/{id}/cancel',
+            status: 200,
+            description: 'Annule une commande en attente de paiement : les places sont remises en vente.',
+            security: "is_granted('ORDER_CANCEL', object)",
+            read: true,
+            deserialize: false,
+            validate: false,
+            processor: CancelOrderProcessor::class,
+            name: 'order_cancel',
+        ),
+    ],
+    normalizationContext: ['groups' => ['order:read']],
+)]
 class Order
 {
     use TimestampableTrait;
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
+    #[Groups(['order:read'])]
     private Uuid $id;
 
     /** Human-friendly reference printed on tickets and e-mails, e.g. "FT-7K3D9QXA". */
     #[ORM\Column(length: 16, unique: true)]
+    #[Groups(['order:read'])]
     private string $reference;
 
     #[ORM\ManyToOne]
@@ -40,14 +89,17 @@ class Order
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['order:read'])]
     private Event $event;
 
     /** Managed only by the "order" workflow. */
     #[ORM\Column(length: 20, enumType: OrderStatus::class)]
+    #[Groups(['order:read'])]
     private OrderStatus $status = OrderStatus::Pending;
 
     /** @var Collection<int, OrderItem> */
     #[ORM\OneToMany(targetEntity: OrderItem::class, mappedBy: 'order', cascade: ['persist'], orphanRemoval: true)]
+    #[Groups(['order:read'])]
     private Collection $items;
 
     #[ORM\ManyToOne]
@@ -55,22 +107,28 @@ class Order
     private ?PromoCode $promoCode = null;
 
     #[ORM\Column]
+    #[Groups(['order:read'])]
     private int $subtotalCents = 0;
 
     #[ORM\Column]
+    #[Groups(['order:read'])]
     private int $discountCents = 0;
 
     #[ORM\Column]
+    #[Groups(['order:read'])]
     private int $totalCents = 0;
 
     #[ORM\Column(length: 3)]
+    #[Groups(['order:read'])]
     private string $currency;
 
     /** Seats are released after this date if the order is still pending. */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    #[Groups(['order:read'])]
     private \DateTimeImmutable $expiresAt;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['order:read'])]
     private ?\DateTimeImmutable $paidAt = null;
 
     /** "stripe", "fake", "free"... */
@@ -110,6 +168,12 @@ class Order
     public function getEvent(): Event
     {
         return $this->event;
+    }
+
+    #[Groups(['order:read'])]
+    public function getOrderedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
     }
 
     public function getStatus(): OrderStatus
@@ -162,6 +226,14 @@ class Order
     public function getPromoCode(): ?PromoCode
     {
         return $this->promoCode;
+    }
+
+    /** The code as typed by the customer, the PromoCode resource itself is organizer-only. */
+    #[Groups(['order:read'])]
+    #[SerializedName('promoCode')]
+    public function getPromoCodeLabel(): ?string
+    {
+        return $this->promoCode?->getCode();
     }
 
     public function applyPromoCode(PromoCode $promoCode): void

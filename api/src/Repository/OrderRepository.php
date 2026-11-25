@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Event;
 use App\Entity\Order;
+use App\Entity\User;
 use App\Enum\OrderStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Order>
@@ -29,22 +32,42 @@ class OrderRepository extends ServiceEntityRepository
         return $this->findOneBy(['paymentReference' => $paymentReference]);
     }
 
-    /**
-     * Pending orders whose hold time is over.
-     *
-     * @return list<Order>
-     */
-    public function findExpiredPending(\DateTimeImmutable $now, int $limit = 200): array
+    /** A pending order still holding seats for this customer and event (anti-hoarding rule). */
+    public function hasPendingOrder(User $customer, Event $event, \DateTimeImmutable $now): bool
     {
-        /** @var list<Order> */
-        return $this->createQueryBuilder('o')
+        return null !== $this->createQueryBuilder('o')
+            ->select('o.id')
+            ->where('o.customer = :customer AND o.event = :event')
+            ->andWhere('o.status = :status AND o.expiresAt > :now')
+            ->setParameter('customer', $customer)
+            ->setParameter('event', $event)
+            ->setParameter('status', OrderStatus::Pending)
+            ->setParameter('now', $now)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * Ids of pending orders whose hold time is over, oldest first. Ids only:
+     * each order is then locked and re-read in its own transaction.
+     *
+     * @return list<Uuid>
+     */
+    public function findExpiredPendingIds(\DateTimeImmutable $now, int $limit = 200): array
+    {
+        /** @var list<array{id: Uuid}> $rows */
+        $rows = $this->createQueryBuilder('o')
+            ->select('o.id')
             ->where('o.status = :status')
             ->andWhere('o.expiresAt <= :now')
             ->setParameter('status', OrderStatus::Pending)
             ->setParameter('now', $now)
-            ->orderBy('o.expiresAt', 'ASC')
+            ->orderBy('o.expiresAt', \SortDirection::Ascending) // native in PHP 8.6, polyfilled until then
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+
+        return array_column($rows, 'id');
     }
 }

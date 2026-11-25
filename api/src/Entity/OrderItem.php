@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: OrderItemRepository::class)]
@@ -17,6 +18,7 @@ class OrderItem
 {
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
+    #[Groups(['order:read'])]
     private Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'items')]
@@ -25,17 +27,21 @@ class OrderItem
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['order:read'])]
     private TicketType $ticketType;
 
     /** Ticket type name at purchase time (the organizer may rename it later). */
     #[ORM\Column(length: 80)]
+    #[Groups(['order:read'])]
     private string $label;
 
     #[ORM\Column]
+    #[Groups(['order:read'])]
     private int $quantity;
 
     /** Unit price at purchase time, in cents. */
     #[ORM\Column]
+    #[Groups(['order:read'])]
     private int $unitPriceCents;
 
     /** @var Collection<int, Ticket> */
@@ -87,6 +93,7 @@ class OrderItem
         return $this->unitPriceCents;
     }
 
+    #[Groups(['order:read'])]
     public function getLineTotalCents(): int
     {
         return $this->unitPriceCents * $this->quantity;
