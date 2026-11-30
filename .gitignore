@@ -2,3 +2,4 @@
 /.composer-cache/
 /api/junit.xml
 /api/coverage.xml
+/.npm/

@@ -43,6 +43,9 @@ services:
       - app_vendor:/app/vendor
     depends_on:
       - php
+    # The image's healthcheck probes Caddy (port 2019), which a consumer never starts.
+    healthcheck:
+      disable: true
     profiles: [worker]
 
 ###> doctrine/doctrine-bundle ###
