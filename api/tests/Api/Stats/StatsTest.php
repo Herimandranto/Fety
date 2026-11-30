@@ -81,7 +81,7 @@ final class StatsTest extends CheckoutTestCase
         $first = $this->order(UserFactory::createOne(), [[$ticketType, 1]]);
         $second = $this->order(UserFactory::createOne(), [[$ticketType, 2]]);
 
-        // 22:30 UTC on Nov 1 is already Nov 2 in Paris; the second sale is 2 days later.
+        // 23:30 UTC on Nov 1 is already Nov 2 (00:30) in Paris; the second sale is 2 days later.
         $db = static::getContainer()->get(Connection::class);
         $db->executeStatement("UPDATE orders SET paid_at = '2026-11-01 23:30:00' WHERE id = ?", [$first]);
         $db->executeStatement("UPDATE orders SET paid_at = '2026-11-04 10:00:00' WHERE id = ?", [$second]);

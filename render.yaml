@@ -1,0 +1,54 @@
+# Render blueprint — Fety API (Dashboard: New > Blueprint > this repository).
+# The database is NOT on Render (its free Postgres is deleted after 30 days):
+# create a Neon project and paste its DIRECT connection string in DATABASE_URL.
+services:
+  - type: web
+    name: fety-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    rootDir: api
+    dockerfilePath: ./Dockerfile # last stage = frankenphp_prod (worker mode)
+    dockerContext: .
+    healthCheckPath: /api/events
+    autoDeploy: true
+    buildFilter:
+      paths: [api/**]
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: APP_SECRET
+        generateValue: true
+      # Caddy listens on plain HTTP: Render terminates TLS in front of it.
+      - key: SERVER_NAME
+        value: ':10000'
+      - key: PORT
+        value: '10000'
+      # FrankenPHP starts one PHP worker per CPU by default; 2 fit in the 512 MB plan (~200 MB used).
+      - key: FRANKENPHP_WORKER_CONFIG
+        value: num 2
+      # The Messenger consumer runs in the same container (no paid worker service).
+      - key: RUN_WORKER
+        value: '1'
+      - key: TRUSTED_PROXIES
+        value: REMOTE_ADDR
+      # postgresql://USER:PASSWORD@ep-xxx.eu-central-1.aws.neon.tech/fety?serverVersion=16&charset=utf8&sslmode=require
+      # Use the DIRECT endpoint, not "-pooler" (pgbouncer transaction mode breaks the Messenger transport).
+      - key: DATABASE_URL
+        sync: false
+      # One container: a local lock store is enough.
+      - key: LOCK_DSN
+        value: flock
+      # Key pair generated at boot with this passphrase (tokens are reset by a redeploy: fine for a demo).
+      - key: JWT_PASSPHRASE
+        generateValue: true
+      - key: PAYMENT_PROVIDER
+        value: fake
+      - key: FAKE_PAYMENT_SECRET
+        generateValue: true
+      # The Vercel URL of the front, e.g. https://fety.vercel.app (payment redirects, e-mail links).
+      - key: FRONT_URL
+        sync: false
+      # null://null = e-mails are built but not sent. For real mails: an SMTP DSN (Brevo, Resend...).
+      - key: MAILER_DSN
+        value: null://null

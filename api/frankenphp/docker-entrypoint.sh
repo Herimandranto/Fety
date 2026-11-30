@@ -36,6 +36,19 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 		fi
 	fi
 
+	# Single-container hosting (Render free plan: no separate worker service):
+	# the Messenger consumer runs next to the web server and is restarted when
+	# it stops (time limit, memory limit, crash).
+	if [ "${RUN_WORKER:-0}" = '1' ] && [ "$1" = 'frankenphp' ]; then
+		(
+			while true; do
+				php bin/console messenger:consume async scheduler_default --time-limit=3600 --memory-limit=128M --no-interaction || true
+				sleep 2
+			done
+		) &
+		echo 'Messenger worker started in background.'
+	fi
+
 	setfacl -R -m u:www-data:rwX -m u:"$(whoami)":rwX var 2>/dev/null || true
 	setfacl -dR -m u:www-data:rwX -m u:"$(whoami)":rwX var 2>/dev/null || true
 fi

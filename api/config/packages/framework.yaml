@@ -1,6 +1,12 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
+
+    # Behind a load balancer (Render) and a rewrite proxy (Vercel): trust the
+    # X-Forwarded-* headers so rate limiters see the real client IP.
+    # Prod: TRUSTED_PROXIES=REMOTE_ADDR (the platform's proxy is the only peer).
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-host']
     default_locale: fr
 
     # Stateless JSON API: authentication is carried by the JWT, no PHP session.

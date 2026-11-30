@@ -21,7 +21,7 @@ use Symfony\Component\Uid\Uuid;
  * scanning it at the entrance marks the ticket as used (only once).
  *
  * Read-only resource: tickets are issued by the "pay" transition and
- * consumed by the scan endpoint (TicketScanController).
+ * consumed by the scan endpoint (TicketController::scan).
  */
 #[ORM\Entity(repositoryClass: TicketRepository::class)]
 #[ORM\Table(name: 'tickets')]
