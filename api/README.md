@@ -99,6 +99,10 @@ commande, d'un type de billet ou d'un événement invalide les tags concernés
 | `test`    | `test`       | Migrations ↔ mapping synchronisés, PHPUnit sur PostgreSQL 16, couverture (rapport JUnit + Cobertura dans les MR) |
 | `build`   | `api-image`  | Image de production FrankenPHP ; poussée sur le registre GitLab depuis `main` uniquement |
 
+Miroir GitHub Actions : `.github/workflows/ci.yml` (mêmes contrôles ; PHP via
+`setup-php` au lieu de l'image dev, couverture pcov, image prod poussée sur
+GHCR depuis `main`).
+
 ## Stack
 
 - Symfony 8.1, API Platform 5, Doctrine ORM 3, PostgreSQL 16
