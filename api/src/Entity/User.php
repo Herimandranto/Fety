@@ -38,6 +38,11 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: RegisterUserProcessor::class,
             name: 'auth_register',
         ),
+        // Canonical IRI of a user: readable by the user themself or an admin only.
+        // Must be the FIRST Get: API Platform builds the @id of every User
+        // (e.g. an event's organizer) from the first item operation; /me first
+        // made every user's IRI "/api/me".
+        new Get(security: "is_granted('ROLE_ADMIN') or object == user"),
         new Get(
             uriTemplate: '/me',
             description: 'Profil de l\'utilisateur connecté.',
@@ -65,8 +70,6 @@ use Symfony\Component\Validator\Constraints as Assert;
             processor: ChangePasswordProcessor::class,
             name: 'me_password',
         ),
-        // Canonical IRI of a user: readable by the user themself or an admin only.
-        new Get(security: "is_granted('ROLE_ADMIN') or object == user"),
     ],
     normalizationContext: ['groups' => ['user:read']],
 )]

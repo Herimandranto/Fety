@@ -93,4 +93,16 @@ final class EventCatalogTest extends ApiTestCase
         self::assertTrue($page['ticketTypes'][0]['available']);
         self::assertArrayHasKey('address', $page['venue']);
     }
+
+    public function testTheOrganizerIriIsTheirOwnNotMe(): void
+    {
+        $event = EventFactory::new()->published()->startingIn(10)->create();
+        $organizer = $event->getOrganizer() ?? throw new \LogicException('Event without organizer.');
+
+        $page = static::client()->request('GET', '/api/events/'.$event->getId(), [
+            'headers' => ['Accept' => 'application/ld+json'],
+        ])->toArray();
+
+        self::assertSame('/api/users/'.$organizer->getId(), $page['organizer']['@id']);
+    }
 }
