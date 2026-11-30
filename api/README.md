@@ -17,6 +17,8 @@ docker compose --profile worker up -d        # + consommateur Messenger
 | Mailpit       | http://localhost:8025        |
 | PostgreSQL    | localhost:55432 (app / app)  |
 
+Port 8025 déjà pris (autre projet) : `MAILPIT_PORT=8026 docker compose up -d --wait`.
+
 ## Commandes utiles
 
 Toutes les commandes PHP s'exécutent **dans le conteneur** (`vendor/` et `var/` vivent
@@ -71,6 +73,31 @@ Comptes de démo (`make fixtures`) : `admin@fety.test`, `orga@fety.test`,
 
 Filtres du catalogue : `q` (titre, salle, ville), `category`, `city`, `slug`,
 `startsAt[gte|lte|between]`, `order[startsAt|title|publishedAt]`, `page`, `itemsPerPage`.
+
+## Statistiques organisateur
+
+| Endpoint                                | Contenu |
+|-----------------------------------------|---------|
+| `GET /api/organizer/events/{id}/stats`  | Ventes (vendus / bloqués / dispo, remplissage), CA brut / remboursé / net, détail par type de billet, ventes par jour (fuseau de l'événement, jours vides inclus), entrées scannées en direct par tranche de 15 min |
+| `GET /api/organizer/stats`              | Synthèse : événements par statut, billets vendus, CA par devise, 5 prochains événements avec remplissage |
+
+Agrégats SQL (`App\Stats\StatsQueries`), mis en cache dans PostgreSQL (pool
+`stats.cache`, tags par événement et par organisateur). Toute modification d'une
+commande, d'un type de billet ou d'un événement invalide les tags concernés
+**après commit** (fin de requête, fin de message du worker). Les entrées
+(`attendance`) ne sont jamais en cache.
+
+## Intégration continue (GitLab CI)
+
+`.gitlab-ci.yml` à la racine du dépôt :
+
+| Étape     | Job          | Ce qu'il vérifie |
+|-----------|--------------|------------------|
+| `image`   | `php-image`  | Construit l'image PHP de dev depuis ce `Dockerfile` (cache registre) : la CI tourne dans le même environnement qu'en local |
+| `quality` | `lint`       | `composer validate`, PHP-CS-Fixer, lint YAML/Twig/conteneur, PHPStan niveau 8, mapping Doctrine |
+| `quality` | `security`   | `composer audit` (non bloquant) |
+| `test`    | `test`       | Migrations ↔ mapping synchronisés, PHPUnit sur PostgreSQL 16, couverture (rapport JUnit + Cobertura dans les MR) |
+| `build`   | `api-image`  | Image de production FrankenPHP ; poussée sur le registre GitLab depuis `main` uniquement |
 
 ## Stack
 

@@ -1,0 +1,4 @@
+# CI artifacts (see .gitlab-ci.yml)
+/.composer-cache/
+/api/junit.xml
+/api/coverage.xml

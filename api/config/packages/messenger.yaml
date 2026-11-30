@@ -4,6 +4,13 @@ framework:
         # Inspect / replay: bin/console messenger:failed:show | messenger:failed:retry
         failure_transport: failed
 
+        default_bus: messenger.bus.default
+        buses:
+            messenger.bus.default:
+                middleware:
+                    # Clears the dashboards touched by a handled message (App\Stats).
+                    - App\Stats\InvalidateStatsMiddleware
+
         transports:
             # Background jobs (e-mails, PDF tickets...), stored in PostgreSQL:
             # no extra infrastructure to run. Consumed by the "worker" service.
