@@ -30,11 +30,9 @@ final class TicketCategoryFactory extends PersistentObjectFactory
 
     protected function defaults(): array
     {
-        $name = self::faker()->unique()->randomElement(array_keys(self::COLORS)).' '.self::faker()->unique()->numberBetween(1, 99999);
-
         return [
             'organizer' => UserFactory::new()->organizer(),
-            'name' => $name,
+            'name' => 'Catégorie '.self::faker()->unique()->numberBetween(1, 999999),
             'color' => self::faker()->hexColor(),
         ];
     }
