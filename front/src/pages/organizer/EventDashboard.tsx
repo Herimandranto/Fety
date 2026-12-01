@@ -10,8 +10,8 @@ import { EVENT_STATUS } from './Organizer'
 import { Stat } from './Stat'
 
 // One hue for single-series charts; brand-600 keeps >= 3:1 against the white card.
-const MARK = '#ea580c'
-const AXIS = { fontSize: 12, fill: '#64748b' }
+const MARK = '#ff3d7f'
+const AXIS = { fontSize: 12, fill: '#8d8d9c' }
 
 export function EventDashboard() {
   const { id = '' } = useParams()
@@ -31,14 +31,14 @@ export function EventDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <Link to="/organizer" className="text-sm text-slate-500 hover:text-brand-700">
+        <Link to="/organizer" className="text-sm text-muted hover:text-brand-400">
           ← Espace organisateur
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-ink">{data.title}</h1>
+          <h1 className="text-2xl font-bold text-fg">{data.title}</h1>
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
-        <p className="text-sm text-slate-600 first-letter:uppercase">{eventDate(data.startsAt, data.timezone)}</p>
+        <p className="text-sm text-fg-soft first-letter:uppercase">{eventDate(data.startsAt, data.timezone)}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -56,7 +56,7 @@ export function EventDashboard() {
       <TicketTypes stats={data} />
       <Attendance stats={data} />
 
-      <p className="text-xs text-slate-400">Chiffres de ventes calculés le {dateTime(data.sales.computedAt)} (mis à jour à chaque commande).</p>
+      <p className="text-xs text-muted">Chiffres de ventes calculés le {dateTime(data.sales.computedAt)} (mis à jour à chaque commande).</p>
     </div>
   )
 }
@@ -74,34 +74,34 @@ function DailySales({ stats }: { stats: EventStats }) {
   return (
     <section className="card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold text-ink">{measure === 'tickets' ? 'Billets vendus par jour' : "Chiffre d'affaires par jour"}</h2>
-        <div className="flex rounded-lg bg-slate-100 p-1 text-sm">
+        <h2 className="font-semibold text-fg">{measure === 'tickets' ? 'Billets vendus par jour' : "Chiffre d'affaires par jour"}</h2>
+        <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
           {(['tickets', 'revenue'] as const).map((m) => (
-            <button key={m} onClick={() => setMeasure(m)} className={`rounded-md px-3 py-1 font-medium ${measure === m ? 'bg-white text-ink shadow' : 'text-slate-500'}`}>
+            <button key={m} onClick={() => setMeasure(m)} className={`rounded-md px-3 py-1 font-medium ${measure === m ? 'bg-surface text-fg shadow' : 'text-muted'}`}>
               {m === 'tickets' ? 'Billets' : 'CA'}
             </button>
           ))}
         </div>
       </div>
       {rows.length === 0 ? (
-        <p className="py-10 text-center text-sm text-slate-500">Aucune vente pour l'instant.</p>
+        <p className="py-10 text-center text-sm text-muted">Aucune vente pour l'instant.</p>
       ) : (
         <>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} />
+                <CartesianGrid vertical={false} stroke="#262631" />
+                <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#3a3a48' }} />
                 <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={56} />
-                <Tooltip cursor={{ fill: '#f1f5f9' }} formatter={(v) => [format(Number(v)), measure === 'tickets' ? 'Billets' : 'CA']} />
+                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v) => [format(Number(v)), measure === 'tickets' ? 'Billets' : 'CA']} />
                 <Bar dataKey="value" fill={MARK} radius={[4, 4, 0, 0]} maxBarSize={36} />
               </BarChart>
             </ResponsiveContainer>
           </div>
           <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-slate-500">Voir le tableau</summary>
+            <summary className="cursor-pointer text-muted">Voir le tableau</summary>
             <table className="mt-2 w-full text-left">
-              <thead className="text-xs uppercase text-slate-500">
+              <thead className="text-xs uppercase text-muted">
                 <tr>
                   <th className="py-1">Jour</th>
                   <th className="py-1 text-right">Commandes</th>
@@ -111,7 +111,7 @@ function DailySales({ stats }: { stats: EventStats }) {
               </thead>
               <tbody className="tabular-nums">
                 {stats.sales.salesByDay.map((d) => (
-                  <tr key={d.date} className="border-t border-slate-100">
+                  <tr key={d.date} className="border-t border-line">
                     <td className="py-1">{d.date}</td>
                     <td className="py-1 text-right">{d.orders}</td>
                     <td className="py-1 text-right">{d.tickets}</td>
@@ -130,10 +130,10 @@ function DailySales({ stats }: { stats: EventStats }) {
 function TicketTypes({ stats }: { stats: EventStats }) {
   return (
     <section className="card overflow-hidden">
-      <h2 className="border-b border-slate-100 px-5 py-4 font-semibold text-ink">Par type de billet</h2>
+      <h2 className="border-b border-line px-5 py-4 font-semibold text-fg">Par type de billet</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+          <thead className="bg-surface-2 text-xs uppercase text-muted">
             <tr>
               <th className="px-5 py-2">Type</th>
               <th className="px-5 py-2 text-right">Prix</th>
@@ -141,18 +141,18 @@ function TicketTypes({ stats }: { stats: EventStats }) {
               <th className="px-5 py-2 text-right">CA</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 tabular-nums">
+          <tbody className="divide-y divide-line tabular-nums">
             {stats.sales.ticketTypes.map((t) => (
               <tr key={t.id}>
-                <td className="px-5 py-3 font-medium text-ink">{t.name}</td>
+                <td className="px-5 py-3 font-medium text-fg">{t.name}</td>
                 <td className="px-5 py-3 text-right">{t.priceCents === 0 ? 'Gratuit' : money(t.priceCents, stats.currency)}</td>
                 <td className="px-5 py-3">
                   {/* Sold (solid) then held (lighter) on the same track; text gives exact numbers. */}
-                  <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-slate-100" title={`${t.sold} vendus, ${t.held} en attente, ${t.available} disponibles`}>
+                  <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-2" title={`${t.sold} vendus, ${t.held} en attente, ${t.available} disponibles`}>
                     <div className="rounded-full bg-brand-600" style={{ width: `${(t.sold / Math.max(t.quota, 1)) * 100}%` }} />
-                    <div className="rounded-full bg-brand-100" style={{ width: `${(t.held / Math.max(t.quota, 1)) * 100}%` }} />
+                    <div className="rounded-full bg-brand-500/15" style={{ width: `${(t.held / Math.max(t.quota, 1)) * 100}%` }} />
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted">
                     {t.sold} / {t.quota} · {percent(t.fillRate)}
                     {t.held > 0 && ` · ${t.held} en attente`}
                   </p>
@@ -178,27 +178,27 @@ function Attendance({ stats }: { stats: EventStats }) {
     <section className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="card p-5">
         <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-semibold text-ink">Entrées (par 15 min)</h2>
-          <span className="text-sm text-slate-500">
+          <h2 className="font-semibold text-fg">Entrées (par 15 min)</h2>
+          <span className="text-sm text-muted">
             {attendance.checkedIn} / {attendance.ticketsIssued} · {percent(attendance.checkInRate)}
           </span>
         </div>
         {slots.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500">Aucune entrée scannée.</p>
+          <p className="py-10 text-center text-sm text-muted">Aucune entrée scannée.</p>
         ) : (
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={slots} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} />
+                <CartesianGrid vertical={false} stroke="#262631" />
+                <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#3a3a48' }} />
                 <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
-                <Tooltip cursor={{ fill: '#f1f5f9' }} formatter={(v) => [`${v} entrée(s)`, 'Entrées']} />
+                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v) => [`${v} entrée(s)`, 'Entrées']} />
                 <Bar dataKey="entries" fill={MARK} radius={[4, 4, 0, 0]} maxBarSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         )}
-        {attendance.lastCheckInAt && <p className="mt-2 text-xs text-slate-500">Dernière entrée : {dateTime(attendance.lastCheckInAt)}</p>}
+        {attendance.lastCheckInAt && <p className="mt-2 text-xs text-muted">Dernière entrée : {dateTime(attendance.lastCheckInAt)}</p>}
       </div>
       <Scanner eventId={stats.id} />
     </section>
@@ -231,7 +231,7 @@ function Scanner({ eventId }: { eventId: string }) {
 
   return (
     <div className="card space-y-4 p-5">
-      <h2 className="font-semibold text-ink">Contrôle d'accès</h2>
+      <h2 className="font-semibold text-fg">Contrôle d'accès</h2>
       <form onSubmit={submit} className="flex gap-2">
         <input className="input font-mono uppercase" placeholder="Code du billet" value={code} onChange={(e) => setCode(e.target.value)} autoFocus aria-label="Code du billet" />
         <button className="btn-primary" disabled={scan.isPending}>
@@ -239,7 +239,7 @@ function Scanner({ eventId }: { eventId: string }) {
         </button>
       </form>
       {admitted && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800" role="status">
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-400" role="status">
           <p className="font-semibold">✓ {admitted.message}</p>
           {admitted.ticket && (
             <p className="text-sm">
@@ -249,7 +249,7 @@ function Scanner({ eventId }: { eventId: string }) {
         </div>
       )}
       {refused && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700" role="alert">
+        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400" role="alert">
           <p className="font-semibold">✕ {refused.message}</p>
         </div>
       )}

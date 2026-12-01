@@ -39,8 +39,8 @@ function RequireAuth({ organizer = false, children }: { organizer?: boolean; chi
 function NotFound() {
   return (
     <div className="py-16 text-center">
-      <p className="text-5xl font-bold text-slate-300">404</p>
-      <p className="mt-2 text-slate-600">Page introuvable.</p>
+      <p className="text-5xl font-bold text-muted">404</p>
+      <p className="mt-2 text-fg-soft">Page introuvable.</p>
       <Link to="/" className="btn-ghost mt-4">
         Retour au catalogue
       </Link>

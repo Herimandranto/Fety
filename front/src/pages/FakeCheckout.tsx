@@ -40,19 +40,19 @@ export function FakeCheckout() {
           </p>
         </div>
         <div className="space-y-4 p-6">
-          <div className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600">
+          <div className="rounded-lg bg-surface-2 p-3 text-xs text-fg-soft">
             Aucune carte n'est débitée. Cette page remplace Stripe Checkout en démo ; session <code>{session}</code>.
           </div>
           {/* Deliberately no card fields: this demo never asks for payment details. */}
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm">
-            <span className="font-medium text-slate-700">Carte de démonstration</span>
-            <span className="font-mono text-slate-500">•••• 4242</span>
+          <div className="flex items-center justify-between rounded-lg border border-line px-4 py-3 text-sm">
+            <span className="font-medium text-fg-soft">Carte de démonstration</span>
+            <span className="font-mono text-muted">•••• 4242</span>
           </div>
           {pay.error && <ErrorBox error={pay.error} />}
           <button className="btn w-full bg-indigo-600 py-3 text-white hover:bg-indigo-700" disabled={pay.isPending} onClick={() => pay.mutate()}>
             {pay.isPending ? 'Paiement…' : `Payer ${money(order.totalCents, order.currency)}`}
           </button>
-          <button className="w-full text-sm text-slate-500 hover:underline" onClick={() => navigate(`/orders/${orderId}?payment=cancelled`)}>
+          <button className="w-full text-sm text-muted hover:underline" onClick={() => navigate(`/orders/${orderId}?payment=cancelled`)}>
             Annuler et revenir
           </button>
         </div>

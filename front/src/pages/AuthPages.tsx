@@ -39,7 +39,7 @@ export function Login() {
 
   return (
     <div className="mx-auto max-w-sm space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Connexion</h1>
+      <h1 className="text-2xl font-bold text-fg">Connexion</h1>
       <form onSubmit={submit} className="card space-y-4 p-6">
         <Field label="E-mail">
           <input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -54,7 +54,7 @@ export function Login() {
       </form>
 
       <div className="card space-y-3 p-4 text-sm">
-        <p className="font-medium text-slate-700">Comptes de démo (mot de passe demo1234)</p>
+        <p className="font-medium text-fg-soft">Comptes de démo (mot de passe demo1234)</p>
         <div className="flex flex-wrap gap-2">
           {DEMO_ACCOUNTS.map((a) => (
             <button key={a.email} className="btn-ghost" disabled={busy} onClick={(e) => submit(e, { email: a.email, password: 'demo1234' })}>
@@ -64,9 +64,9 @@ export function Login() {
         </div>
       </div>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-fg-soft">
         Pas de compte ?{' '}
-        <Link to="/register" className="font-medium text-brand-700 hover:underline">
+        <Link to="/register" className="font-medium text-brand-400 hover:underline">
           Inscription
         </Link>
       </p>
@@ -101,15 +101,15 @@ export function Register() {
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Créer un compte</h1>
+      <h1 className="text-2xl font-bold text-fg">Créer un compte</h1>
       <form onSubmit={submit} className="card space-y-4 p-6">
-        <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1">
+        <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-2 p-1">
           {(['customer', 'organizer'] as const).map((type) => (
             <button
               key={type}
               type="button"
               onClick={() => setForm((f) => ({ ...f, accountType: type }))}
-              className={`rounded-md py-2 text-sm font-medium ${form.accountType === type ? 'bg-white text-ink shadow' : 'text-slate-500'}`}
+              className={`rounded-md py-2 text-sm font-medium ${form.accountType === type ? 'bg-surface text-fg shadow' : 'text-muted'}`}
             >
               {type === 'customer' ? 'Je réserve' : "J'organise"}
             </button>

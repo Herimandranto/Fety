@@ -11,13 +11,13 @@ export function MyTickets() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Mon espace</h1>
-      <div className="flex gap-2 border-b border-slate-200">
+      <h1 className="text-2xl font-bold text-fg">Mon espace</h1>
+      <div className="flex gap-2 border-b border-line">
         {(['tickets', 'orders'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === t ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === t ? 'border-brand-600 text-brand-400' : 'border-transparent text-muted hover:text-fg-soft'}`}
           >
             {t === 'tickets' ? 'Billets' : 'Commandes'}
           </button>
@@ -42,22 +42,22 @@ function Tickets() {
     <div className="grid gap-4 sm:grid-cols-2">
       {data.member.map((t) => (
         <div key={t.id} className={`card flex overflow-hidden ${t.status !== 'valid' ? 'opacity-60' : ''}`}>
-          <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed border-slate-300 bg-brand-50 p-3 text-center">
-            <span className="text-2xl font-bold text-brand-700">{shortDate(t.event.startsAt, t.event.timezone).split(' ')[0]}</span>
+          <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed border-line-strong bg-brand-500/10 p-3 text-center">
+            <span className="text-2xl font-bold text-brand-400">{shortDate(t.event.startsAt, t.event.timezone).split(' ')[0]}</span>
             <span className="text-xs uppercase text-brand-600">{shortDate(t.event.startsAt, t.event.timezone).split(' ')[1]}</span>
           </div>
           <div className="min-w-0 flex-1 space-y-1 p-4">
             <div className="flex items-start justify-between gap-2">
-              <Link to={`/e/${t.event.slug}`} className="font-semibold text-ink hover:text-brand-700">
+              <Link to={`/e/${t.event.slug}`} className="font-semibold text-fg hover:text-brand-400">
                 {t.event.title}
               </Link>
               {t.status === 'used' && <Badge>Utilisé</Badge>}
               {t.status === 'cancelled' && <Badge tone="red">Annulé</Badge>}
             </div>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-fg-soft">
               {t.ticketTypeLabel} · {t.holderName}
             </p>
-            <p className="truncate font-mono text-xs text-slate-500">{t.code}</p>
+            <p className="truncate font-mono text-xs text-muted">{t.code}</p>
           </div>
         </div>
       ))}
@@ -76,12 +76,12 @@ function Orders() {
   if (data.member.length === 0) return <Empty text="Aucune commande." />
 
   return (
-    <div className="card divide-y divide-slate-100">
+    <div className="card divide-y divide-line">
       {data.member.map((o) => (
-        <Link key={o.id} to={`/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50">
+        <Link key={o.id} to={`/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-surface-2">
           <div>
-            <p className="font-medium text-ink">{o.event.title}</p>
-            <p className="text-sm text-slate-500 first-letter:uppercase">
+            <p className="font-medium text-fg">{o.event.title}</p>
+            <p className="text-sm text-muted first-letter:uppercase">
               {o.reference} · {eventDate(o.event.startsAt, o.event.timezone)}
             </p>
           </div>
@@ -97,9 +97,9 @@ function Orders() {
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="py-12 text-center text-slate-500">
+    <div className="py-12 text-center text-muted">
       {text}{' '}
-      <Link to="/" className="font-medium text-brand-700 hover:underline">
+      <Link to="/" className="font-medium text-brand-400 hover:underline">
         Voir les événements
       </Link>
     </div>

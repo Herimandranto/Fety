@@ -21,6 +21,23 @@ final class DemoStory extends Story
 {
     public const string PASSWORD = 'demo1234';
 
+    /**
+     * Cover photos by event title: images.unsplash.com photo ids (Unsplash License, free to use).
+     */
+    private const array COVERS = [
+        'Nuit Salegy & Afro-House' => '1540039155733-5bb30b53aa14',
+        'Festival des Lumières Électro' => '1577648674937-f3851cfbfad8',
+        'Stand-up : Rire en Pentes' => '1607805074620-5802aee47bdb',
+        'Conférence Symfony & API Platform' => '1587825140708-dfaf72ae4b04',
+        'Atelier Photo Vieux-Port' => '1554080353-321e452ccf19',
+        'Gala de boxe des Docks' => '1509563268479-0f004cf3f58b',
+        'Jazz au Hangar' => '1415201364774-f6f0bb35f28f',
+        'Soirée découverte — entrée libre' => '1759338449452-c69d98ea7177',
+        'Tournée d\'été (brouillon)' => '1468359601543-843bfaef291a',
+        'Concert plein air annulé' => '1514525253161-7a46d19cd819',
+        'Salon du jeu vidéo (édition passée)' => '1558008258-7ff8888b42b0',
+    ];
+
     public function build(): void
     {
         $admin = UserFactory::new()->admin()->create([
@@ -70,7 +87,7 @@ final class DemoStory extends Story
                 'organizer' => $organizer,
                 'description' => $this->describe($title, $venue->getCity()),
                 'timezone' => 'MG' === $venue->getCountry() ? 'Indian/Antananarivo' : 'Europe/Paris',
-                'coverImageUrl' => 'https://picsum.photos/seed/'.rawurlencode($title).'/1200/630',
+                'coverImageUrl' => self::cover($title),
             ]);
 
             $position = 0;
@@ -80,13 +97,13 @@ final class DemoStory extends Story
         }
 
         // A draft (visible only to its organizer), a cancelled and a past event.
-        $draft = EventFactory::new()->startingIn(90)->create(['title' => 'Tournée d\'été (brouillon)', 'venue' => $venues['arena'], 'organizer' => $productions, 'category' => EventCategory::Concert]);
+        $draft = EventFactory::new()->startingIn(90)->create(['title' => 'Tournée d\'été (brouillon)', 'coverImageUrl' => self::cover('Tournée d\'été (brouillon)'), 'venue' => $venues['arena'], 'organizer' => $productions, 'category' => EventCategory::Concert]);
         TicketTypeFactory::createOne(['event' => $draft, 'name' => 'Standard', 'priceCents' => 3500, 'quota' => 3000]);
 
-        $cancelled = EventFactory::new()->cancelled('Intempéries annoncées')->startingIn(20)->create(['title' => 'Concert plein air annulé', 'venue' => $venues['docks'], 'organizer' => $lumiere, 'category' => EventCategory::Concert]);
+        $cancelled = EventFactory::new()->cancelled('Intempéries annoncées')->startingIn(20)->create(['title' => 'Concert plein air annulé', 'coverImageUrl' => self::cover('Concert plein air annulé'), 'venue' => $venues['docks'], 'organizer' => $lumiere, 'category' => EventCategory::Concert]);
         TicketTypeFactory::createOne(['event' => $cancelled, 'name' => 'Standard', 'priceCents' => 2500, 'quota' => 800]);
 
-        $past = EventFactory::new()->published()->startingIn(-15)->create(['title' => 'Salon du jeu vidéo (édition passée)', 'venue' => $venues['hangar'], 'organizer' => $lumiere, 'category' => EventCategory::Other]);
+        $past = EventFactory::new()->published()->startingIn(-15)->create(['title' => 'Salon du jeu vidéo (édition passée)', 'coverImageUrl' => self::cover('Salon du jeu vidéo (édition passée)'), 'venue' => $venues['hangar'], 'organizer' => $lumiere, 'category' => EventCategory::Other]);
         TicketTypeFactory::createOne(['event' => $past, 'name' => 'Entrée', 'priceCents' => 1200, 'quota' => 1000]);
 
         PromoCodeFactory::createOne(['event' => EventFactory::find(['title' => 'Conférence Symfony & API Platform']), 'code' => 'SYMFONY20', 'percentOff' => 20, 'maxUses' => 50]);
@@ -103,6 +120,11 @@ final class DemoStory extends Story
     {
         /** @var User */
         return self::get('customer');
+    }
+
+    private static function cover(string $title): string
+    {
+        return 'https://images.unsplash.com/photo-'.self::COVERS[$title].'?auto=format&fit=crop&w=1600&h=900&q=80';
     }
 
     private function describe(string $title, string $city): string

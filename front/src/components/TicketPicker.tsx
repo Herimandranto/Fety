@@ -55,17 +55,17 @@ export function TicketPicker({ event }: { event: EventDetail }) {
 
   return (
     <div className="space-y-4">
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-line">
         {event.ticketTypes.map((t) => {
           const max = Math.min(t.maxPerOrder ?? 10, t.remaining)
           return (
             <li key={t.id} className="py-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-medium text-ink">{t.name}</p>
-                  <p className="text-sm text-slate-500">
+                  <p className="font-medium text-fg">{t.name}</p>
+                  <p className="text-sm text-muted">
                     {t.priceCents === 0 ? 'Gratuit' : money(t.priceCents, event.currency)}
-                    {t.available && t.remaining <= 20 && <span className="ml-2 text-amber-700">· plus que {t.remaining}</span>}
+                    {t.available && t.remaining <= 20 && <span className="ml-2 text-amber-400">· plus que {t.remaining}</span>}
                   </p>
                 </div>
                 {t.available ? (
@@ -82,22 +82,22 @@ export function TicketPicker({ event }: { event: EventDetail }) {
                     ))}
                   </select>
                 ) : (
-                  <span className="text-sm font-medium text-slate-400">{t.remaining === 0 ? 'Épuisé' : 'Indisponible'}</span>
+                  <span className="text-sm font-medium text-muted">{t.remaining === 0 ? 'Épuisé' : 'Indisponible'}</span>
                 )}
               </div>
-              {t.description && <p className="mt-1 text-xs text-slate-500">{t.description}</p>}
-              {lineError(t.id) && <p className="mt-1 text-xs text-red-600">{lineError(t.id)}</p>}
+              {t.description && <p className="mt-1 text-xs text-muted">{t.description}</p>}
+              {lineError(t.id) && <p className="mt-1 text-xs text-red-400">{lineError(t.id)}</p>}
             </li>
           )
         })}
       </ul>
 
       <input className="input" placeholder="Code promo (facultatif)" value={promoCode} onChange={(e) => setPromoCode(e.target.value.toUpperCase())} />
-      {error?.fieldError('promoCode') && <p className="text-xs text-red-600">{error.fieldError('promoCode')}</p>}
+      {error?.fieldError('promoCode') && <p className="text-xs text-red-400">{error.fieldError('promoCode')}</p>}
 
-      <div className="flex items-center justify-between border-t border-slate-100 pt-4">
-        <span className="text-sm text-slate-600">Total</span>
-        <span className="text-xl font-bold text-ink">{money(total, event.currency)}</span>
+      <div className="flex items-center justify-between border-t border-line pt-4">
+        <span className="text-sm text-fg-soft">Total</span>
+        <span className="text-xl font-bold text-fg">{money(total, event.currency)}</span>
       </div>
 
       {order.error && !(error && error.violations.length) && <ErrorBox error={order.error} />}
@@ -105,7 +105,7 @@ export function TicketPicker({ event }: { event: EventDetail }) {
       <button className="btn-primary w-full py-3" disabled={lines.length === 0 || order.isPending} onClick={submit}>
         {order.isPending ? 'Réservation…' : user ? 'Réserver' : 'Se connecter pour réserver'}
       </button>
-      <p className="text-center text-xs text-slate-500">Les places sont bloquées 15 minutes le temps du paiement.</p>
+      <p className="text-center text-xs text-muted">Les places sont bloquées 15 minutes le temps du paiement.</p>
     </div>
   )
 }
