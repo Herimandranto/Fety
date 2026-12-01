@@ -89,7 +89,7 @@ export function EventPage() {
         </div>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-8">
           {seated && (
             <section className="space-y-3">

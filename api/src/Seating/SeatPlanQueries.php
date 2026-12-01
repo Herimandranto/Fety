@@ -87,7 +87,7 @@ final readonly class SeatPlanQueries
     {
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT vs.id AS section_id, vs.name, vs.position, vs.origin_x, vs.origin_y, vs.first_row, vs.row_count, vs.seats_per_row,
+                SELECT vs.id AS section_id, vs.name, vs.color, vs.position, vs.origin_x, vs.origin_y, vs.first_row, vs.row_count, vs.seats_per_row,
                        s.id AS seat_id, s.row_label, s.row_index, s.number, s.active,
                        es.id AS event_seat_id, es.ticket_type_id, (es.order_item_id IS NOT NULL) AS taken
                 FROM venue_sections vs
@@ -109,6 +109,7 @@ final readonly class SeatPlanQueries
             $sections[$id] ??= [
                 'id' => $id,
                 'name' => $row['name'],
+                'color' => $row['color'],
                 'position' => (int) $row['position'],
                 'originX' => (int) $row['origin_x'],
                 'originY' => (int) $row['origin_y'],

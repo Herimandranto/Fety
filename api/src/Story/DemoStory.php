@@ -92,13 +92,13 @@ final class DemoStory extends Story
         // Numbered seat plans: an arena (stalls + two side stands, plus a standing pit sold as general admission) and a cabaret.
         $sections = [
             'arena' => [
-                'Parterre' => VenueSectionFactory::createOne(['venue' => $venues['arena'], 'name' => 'Parterre', 'firstRow' => 'A', 'rowCount' => 16, 'seatsPerRow' => 30, 'originX' => 12, 'originY' => 0, 'position' => 1]),
-                'Tribune Gauche' => VenueSectionFactory::createOne(['venue' => $venues['arena'], 'name' => 'Tribune Gauche', 'firstRow' => 'A', 'rowCount' => 14, 'seatsPerRow' => 10, 'originX' => 0, 'originY' => 2, 'position' => 0]),
-                'Tribune Droite' => VenueSectionFactory::createOne(['venue' => $venues['arena'], 'name' => 'Tribune Droite', 'firstRow' => 'A', 'rowCount' => 14, 'seatsPerRow' => 10, 'originX' => 44, 'originY' => 2, 'position' => 2]),
+                'Parterre' => VenueSectionFactory::createOne(['venue' => $venues['arena'], 'name' => 'Parterre', 'color' => '#7c3aed', 'firstRow' => 'A', 'rowCount' => 16, 'seatsPerRow' => 30, 'originX' => 12, 'originY' => 0, 'position' => 1]),
+                'Tribune Gauche' => VenueSectionFactory::createOne(['venue' => $venues['arena'], 'name' => 'Tribune Gauche', 'color' => '#0891b2', 'firstRow' => 'A', 'rowCount' => 14, 'seatsPerRow' => 10, 'originX' => 0, 'originY' => 2, 'position' => 0]),
+                'Tribune Droite' => VenueSectionFactory::createOne(['venue' => $venues['arena'], 'name' => 'Tribune Droite', 'color' => '#0891b2', 'firstRow' => 'A', 'rowCount' => 14, 'seatsPerRow' => 10, 'originX' => 44, 'originY' => 2, 'position' => 2]),
             ],
             'cabaret' => [
-                'Parterre' => VenueSectionFactory::createOne(['venue' => $venues['cabaret'], 'name' => 'Parterre', 'firstRow' => 'A', 'rowCount' => 10, 'seatsPerRow' => 20, 'originX' => 0, 'originY' => 0, 'position' => 0]),
-                'Balcon' => VenueSectionFactory::createOne(['venue' => $venues['cabaret'], 'name' => 'Balcon', 'firstRow' => 'K', 'rowCount' => 3, 'seatsPerRow' => 18, 'originX' => 1, 'originY' => 12, 'position' => 1]),
+                'Parterre' => VenueSectionFactory::createOne(['venue' => $venues['cabaret'], 'name' => 'Parterre', 'color' => '#7c3aed', 'firstRow' => 'A', 'rowCount' => 10, 'seatsPerRow' => 20, 'originX' => 0, 'originY' => 0, 'position' => 0]),
+                'Balcon' => VenueSectionFactory::createOne(['venue' => $venues['cabaret'], 'name' => 'Balcon', 'color' => '#d97706', 'firstRow' => 'K', 'rowCount' => 3, 'seatsPerRow' => 18, 'originX' => 1, 'originY' => 12, 'position' => 1]),
             ],
         ];
 

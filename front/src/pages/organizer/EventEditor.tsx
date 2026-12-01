@@ -146,7 +146,7 @@ function InfoForm({ event }: { event?: OwnedEvent }) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="card space-y-4 p-6">
         <Field label="Titre" error={fieldError('title')}>
           <input className="input" required minLength={3} maxLength={150} value={form.title} onChange={set('title')} />
@@ -274,7 +274,7 @@ function TicketTypes({ event }: { event: OwnedEvent }) {
   const active = categories.data?.member.filter((c) => !c.archived) ?? []
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <section className="card overflow-hidden">
         {event.ticketTypes.length === 0 ? (
           <p className="p-6 text-sm text-muted">Aucun tarif. Ajoutez par exemple un tarif VIP en places assises et une Fan zone en placement libre.</p>

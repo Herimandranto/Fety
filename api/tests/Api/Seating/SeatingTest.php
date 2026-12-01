@@ -8,6 +8,7 @@ use App\Entity\Event;
 use App\Entity\TicketType;
 use App\Entity\User;
 use App\Entity\Venue;
+use App\Entity\VenueSection;
 use App\Factory\EventFactory;
 use App\Factory\TicketTypeFactory;
 use App\Factory\UserFactory;
@@ -33,8 +34,9 @@ final class SeatingTest extends CheckoutTestCase
         static::clientAs($admin)->request('POST', '/api/venue_sections', ['json' => ['name' => 'Parterre', 'firstRow' => 'Y'] + self::section($venue, 3, 8)]);
         self::assertResponseStatusCodeSame(201);
 
-        static::clientAs($admin)->request('POST', '/api/venue_sections', ['json' => self::section($venue, 1, 7)]);
+        static::clientAs($admin)->request('POST', '/api/venue_sections', ['json' => ['originY' => 5] + self::section($venue, 1, 7)]);
         self::assertResponseStatusCodeSame(422, '24 + 7 seats > capacity 30');
+        self::assertJsonContains(['violations' => [['propertyPath' => 'rowCount']]]);
 
         $plan = static::client()->request('GET', '/api/venues/'.$venue->getId().'/plan')->toArray();
         self::assertCount(1, $plan['sections']);
@@ -47,6 +49,39 @@ final class SeatingTest extends CheckoutTestCase
             ->toArray();
         self::assertSame('Parterre · Rang Y · Siège 4', $data['label']);
         self::assertFalse($data['active']);
+    }
+
+    public function testBlocksHaveAColorAndCannotOverlap(): void
+    {
+        $venue = VenueFactory::createOne(['capacity' => 500]);
+        $admin = UserFactory::new()->admin()->create();
+        $client = static::clientAs($admin);
+
+        // 10 seats wide at x=0: footprint x -1…9, name line + 4 rows at y 0…4.
+        $client->request('POST', '/api/venue_sections', ['json' => ['name' => 'Parterre', 'color' => '#7C3AED'] + self::section($venue, 4, 10)]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertJsonContains(['color' => '#7c3aed']);
+
+        $client->request('POST', '/api/venue_sections', ['json' => ['originX' => 10] + self::section($venue, 4, 6)]);
+        self::assertResponseStatusCodeSame(422, 'no aisle: its row labels would sit on the Parterre');
+        self::assertJsonContains(['violations' => [['propertyPath' => 'originX', 'code' => 'section_overlap']]]);
+
+        $client->request('POST', '/api/venue_sections', ['json' => ['originX' => 11, 'color' => 'orange'] + self::section($venue, 4, 6)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonContains(['violations' => [['propertyPath' => 'color']]]);
+
+        $balcony = $client->request('POST', '/api/venue_sections', ['json' => ['originX' => 11] + self::section($venue, 4, 6)])->toArray();
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(VenueSection::DEFAULT_COLOR, $balcony['color']);
+
+        $patch = static fn (array $json) => $client->request('PATCH', '/api/venue_sections/'.$balcony['id'], ['headers' => ['Content-Type' => 'application/merge-patch+json'], 'json' => $json]);
+        $patch(['originX' => 5]);
+        self::assertResponseStatusCodeSame(422, 'moved onto the Parterre');
+        $patch(['originX' => 0, 'originY' => 6, 'color' => '#d97706']);
+        self::assertResponseIsSuccessful('moved below the Parterre');
+
+        $plan = static::client()->request('GET', '/api/venues/'.$venue->getId().'/plan')->toArray();
+        self::assertSame([['#d97706', 0, 6], ['#7c3aed', 0, 0]], array_map(static fn (array $s): array => [$s['color'], $s['originX'], $s['originY']], $plan['sections']));
     }
 
     public function testTheOrganizerPaintsThePlanAndSeatedQuotasFollow(): void
