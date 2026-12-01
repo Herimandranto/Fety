@@ -9,7 +9,9 @@
         body { font-family: "DejaVu Sans", sans-serif; color: #1c1917; font-size: 11pt; }
         .ticket { page-break-after: always; }
         .ticket:last-child { page-break-after: auto; }
-        .brand { color: #ea580c; font-weight: bold; font-size: 13pt; letter-spacing: 2px; }
+        {# Same wordmark as the site header: lowercase "fety" + brand-500 dot. #}
+        .brand { color: #1c1917; font-weight: bold; font-size: 18pt; letter-spacing: -0.5px; }
+        .brand .dot { color: #ff3d7f; }
         .card { border: 2px solid #1c1917; border-radius: 10px; margin-top: 8mm; }
         .head { background: #1c1917; color: #fff; padding: 7mm 8mm; border-radius: 8px 8px 0 0; }
         .head h1 { margin: 0 0 2mm; font-size: 20pt; }
@@ -29,7 +31,7 @@
 {% for entry in tickets %}
     {% set ticket = entry.ticket %}
     <div class="ticket">
-        <div class="brand">FETY</div>
+        <div class="brand">fety<span class="dot">.</span></div>
         <div class="card">
             <div class="head">
                 <h1>{{ event.title }}</h1>
