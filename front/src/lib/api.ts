@@ -86,6 +86,16 @@ export async function api<T>(path: string, { json, retry = true, headers, ...ini
   return (await response.json()) as T
 }
 
+/** PATCH with JSON Merge Patch, the format API Platform expects for partial updates. */
+export function patch<T>(path: string, json: unknown): Promise<T> {
+  return api<T>(path, { method: 'PATCH', json, headers: { 'Content-Type': 'application/merge-patch+json' } })
+}
+
+/** Plain JSON endpoints (seat plans): same auth and errors, no JSON-LD. */
+export function apiJson<T>(path: string, options: Options = {}): Promise<T> {
+  return api<T>(path, { ...options, headers: { Accept: 'application/json', ...(options.json !== undefined && { 'Content-Type': 'application/json' }), ...options.headers } })
+}
+
 /** Downloads a protected file (PDF tickets): the JWT must be sent, so no plain <a href>. */
 export async function download(path: string, filename: string): Promise<void> {
   const response = await fetch(path, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} })

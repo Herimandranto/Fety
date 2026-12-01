@@ -21,18 +21,46 @@ export const CATEGORIES: Record<Category, string> = {
   other: 'Autre',
 }
 
-export type TicketType = {
+/** Reusable ticket category of an organizer (VIP, Or, Fan zone…). */
+export type TicketCategory = {
+  '@id'?: string
   id: string
   name: string
+  color: string
+  description?: string | null
+  position?: number
+  archived?: boolean
+}
+
+/** seated: buyers pick numbered seats on the plan · general: a quantity (fan zone, standing). */
+export type TicketKind = 'seated' | 'general'
+
+export type TicketType = {
+  '@id'?: string
+  id: string
+  name: string
+  kind: TicketKind
+  category?: Pick<TicketCategory, 'id' | 'name' | 'color'>
   description?: string | null
   priceCents: number
   maxPerOrder?: number
+  salesStartAt?: string | null
+  salesEndAt?: string | null
   remaining: number
   available: boolean
+  /** Back-office only (event:owner). */
+  quota?: number
+  sold?: number
 }
 
 export type Venue = {
+  '@id'?: string
+  id?: string
   name: string
+  capacity?: number
+  /** Numbered seats on the plan; 0 = general admission only. */
+  seatCount?: number
+  stageLabel?: string | null
   address?: string
   city: string
   country: string

@@ -5,7 +5,9 @@ import { money, percent, shortDate } from '../../lib/format'
 import type { OrganizerDashboard } from '../../lib/stats'
 import type { EventStatus, EventSummary } from '../../lib/types'
 import { Badge, ErrorBox, Spinner } from '../../components/ui'
+import { Categories } from './Categories'
 import { EventDashboard } from './EventDashboard'
+import { EventEditor } from './EventEditor'
 import { Stat } from './Stat'
 
 export const EVENT_STATUS: Record<EventStatus, { label: string; tone: 'slate' | 'green' | 'red' | 'amber' }> = {
@@ -15,19 +17,43 @@ export const EVENT_STATUS: Record<EventStatus, { label: string; tone: 'slate' | 
   completed: { label: 'Terminé', tone: 'slate' },
 }
 
+const subNavClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-full px-3.5 py-1.5 text-sm font-medium transition ${isActive ? 'bg-white text-black' : 'text-fg-soft hover:text-white'}`
+
 export default function Organizer() {
   return (
-    <Routes>
-      <Route index element={<Home />} />
-      <Route path="events/:id" element={<EventDashboard />} />
-    </Routes>
+    <div className="space-y-6">
+      <nav className="rail">
+        <NavLink to="/organizer" end className={subNavClass}>
+          Tableau de bord
+        </NavLink>
+        <NavLink to="/organizer/categories" className={subNavClass}>
+          Catégories de billets
+        </NavLink>
+        <NavLink to="/organizer/events/new" className={subNavClass}>
+          + Nouvel événement
+        </NavLink>
+      </nav>
+      <Routes>
+        <Route index element={<Home />} />
+        <Route path="categories" element={<Categories />} />
+        <Route path="events/new" element={<EventEditor />} />
+        <Route path="events/:id/edit" element={<EventEditor />} />
+        <Route path="events/:id" element={<EventDashboard />} />
+      </Routes>
+    </div>
   )
 }
 
 function Home() {
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold text-fg">Espace organisateur</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-fg">Espace organisateur</h1>
+        <Link to="/organizer/events/new" className="btn-primary">
+          Nouvel événement
+        </Link>
+      </div>
       <Overview />
       <EventList />
     </div>
@@ -109,6 +135,7 @@ function EventList() {
               <th className="px-5 py-2">Date</th>
               <th className="px-5 py-2">Statut</th>
               <th className="px-5 py-2 text-right">Vendus</th>
+              <th className="px-5 py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -128,6 +155,14 @@ function EventList() {
                   </td>
                   <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">
                     {e.totalSold} / {capacity}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right text-xs font-medium">
+                    <Link to={`events/${e.id}/edit`} className="text-brand-400 hover:underline">
+                      Gérer
+                    </Link>
+                    <Link to={`events/${e.id}`} className="ml-3 text-fg-soft hover:underline">
+                      Stats
+                    </Link>
                   </td>
                 </tr>
               )

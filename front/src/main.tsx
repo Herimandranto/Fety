@@ -16,6 +16,7 @@ import './index.css'
 
 // The back-office (charts) is a separate chunk: customers never download it.
 const Organizer = lazy(() => import('./pages/organizer/Organizer'))
+const AdminVenues = lazy(() => import('./pages/admin/Venues'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,13 +27,13 @@ const queryClient = new QueryClient({
   },
 })
 
-function RequireAuth({ organizer = false, children }: { organizer?: boolean; children: ReactNode }) {
-  const { user, ready, isOrganizer } = useAuth()
+function RequireAuth({ organizer = false, admin = false, children }: { organizer?: boolean; admin?: boolean; children: ReactNode }) {
+  const { user, ready, isOrganizer, isAdmin } = useAuth()
   const location = useLocation()
 
   if (!ready) return <Spinner />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-  if (organizer && !isOrganizer) return <Navigate to="/" replace />
+  if ((organizer && !isOrganizer) || (admin && !isAdmin)) return <Navigate to="/" replace />
   return children
 }
 
@@ -68,6 +69,16 @@ createRoot(document.getElementById('root')!).render(
                   <RequireAuth organizer>
                     <Suspense fallback={<Spinner />}>
                       <Organizer />
+                    </Suspense>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="admin/venues"
+                element={
+                  <RequireAuth admin>
+                    <Suspense fallback={<Spinner />}>
+                      <AdminVenues />
                     </Suspense>
                   </RequireAuth>
                 }

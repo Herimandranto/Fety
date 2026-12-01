@@ -19,6 +19,7 @@ type Auth = {
   /** false until the initial silent refresh is done (avoids a login flash). */
   ready: boolean
   isOrganizer: boolean
+  isAdmin: boolean
   login: (email: string, password: string) => Promise<User>
   register: (data: Registration) => Promise<User>
   logout: () => Promise<void>
@@ -75,8 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const isOrganizer = !!user?.roles.some((r) => r === 'ROLE_ORGANIZER' || r === 'ROLE_ADMIN')
+  const isAdmin = !!user?.roles.includes('ROLE_ADMIN')
 
-  return <AuthContext value={{ user, ready, isOrganizer, login, register, logout }}>{children}</AuthContext>
+  return <AuthContext value={{ user, ready, isOrganizer, isAdmin, login, register, logout }}>{children}</AuthContext>
 }
 
 export function useAuth(): Auth {

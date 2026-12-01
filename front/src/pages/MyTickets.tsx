@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Collection } from '../lib/api'
 import { eventDate, money, shortDate } from '../lib/format'
-import { ORDER_STATUS, type Order, type Ticket } from '../lib/orders'
+import { ORDER_STATUS, ticketNumber, type Order, type Ticket } from '../lib/orders'
 import { Badge, ErrorBox, Spinner } from '../components/ui'
 
 export function MyTickets() {
@@ -42,7 +42,10 @@ function Tickets() {
     <div className="grid gap-4 sm:grid-cols-2">
       {data.member.map((t) => (
         <div key={t.id} className={`card flex overflow-hidden ${t.status !== 'valid' ? 'opacity-60' : ''}`}>
-          <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed border-line-strong bg-brand-500/10 p-3 text-center">
+          <div
+            className="flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed border-line-strong bg-brand-500/10 p-3 text-center"
+            style={t.categoryColor ? { boxShadow: `inset 4px 0 0 ${t.categoryColor}` } : undefined}
+          >
             <span className="text-2xl font-bold text-brand-400">{shortDate(t.event.startsAt, t.event.timezone).split(' ')[0]}</span>
             <span className="text-xs uppercase text-brand-600">{shortDate(t.event.startsAt, t.event.timezone).split(' ')[1]}</span>
           </div>
@@ -54,9 +57,15 @@ function Tickets() {
               {t.status === 'used' && <Badge>Utilisé</Badge>}
               {t.status === 'cancelled' && <Badge tone="red">Annulé</Badge>}
             </div>
-            <p className="text-sm text-fg-soft">
-              {t.ticketTypeLabel} · {t.holderName}
+            <p className="flex flex-wrap items-center gap-x-2 text-sm text-fg-soft">
+              <span className="font-semibold text-fg">{ticketNumber(t.number)}</span>
+              <span className="flex items-center gap-1.5">
+                {t.categoryColor && <span className="size-2.5 rounded-full" style={{ background: t.categoryColor }} />}
+                {t.ticketTypeLabel}
+              </span>
+              <span className="text-muted">· {t.holderName}</span>
             </p>
+            {t.seatLabel && <p className="text-sm font-medium text-brand-300">{t.seatLabel}</p>}
             <p className="truncate font-mono text-xs text-muted">{t.code}</p>
           </div>
         </div>

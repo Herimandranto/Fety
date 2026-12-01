@@ -1,15 +1,18 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { api, type Collection } from '../lib/api'
+import { api, apiJson, type Collection } from '../lib/api'
+import type { EventSeatMap } from '../lib/seating'
+import { SeatPicker } from '../components/SeatPicker'
 import { eventDate, fromPrice, money } from '../lib/format'
 import { CATEGORIES, type EventDetail } from '../lib/types'
 import { Badge, ErrorBox, Spinner } from '../components/ui'
-import { TicketPicker } from '../components/TicketPicker'
+import { TicketPicker, type PickedSeat } from '../components/TicketPicker'
 import { MapPinIcon, TicketIcon } from '../components/icons'
 
 export function EventPage() {
   const { slug = '' } = useParams()
+  const [picked, setPicked] = useState<PickedSeat[]>([])
 
   const { data: event, isPending, error } = useQuery({
     queryKey: ['event', slug],
@@ -19,6 +22,24 @@ export function EventPage() {
       return id ? api<EventDetail>(`/api/events/${id}`) : null
     },
   })
+
+  // Numbered seats: the plan, refreshed every 15 s so seats taken by others turn grey.
+  const seated = !!event && event.status === 'published' && event.ticketTypes.some((t) => t.kind === 'seated')
+  const seatMap = useQuery({
+    queryKey: ['seat-map', event?.id],
+    queryFn: () => apiJson<EventSeatMap>(`/api/events/${event!.id}/seat_map`),
+    enabled: seated,
+    refetchInterval: 15_000,
+  })
+
+  function toggleSeat(seat: PickedSeat) {
+    setPicked((current) => (current.some((p) => p.eventSeatId === seat.eventSeatId) ? current.filter((p) => p.eventSeatId !== seat.eventSeatId) : [...current, seat]))
+  }
+
+  function onSeatsConflict() {
+    setPicked([])
+    void seatMap.refetch()
+  }
 
   if (isPending) return <Spinner />
   if (error) return <ErrorBox error={error} />
@@ -69,7 +90,17 @@ export function EventPage() {
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-8">
+        <div className="min-w-0 space-y-8">
+          {seated && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xl font-bold text-fg">Choisissez vos places</h2>
+                <span className="text-sm text-muted">{picked.length} place(s) sélectionnée(s)</span>
+              </div>
+              {seatMap.isPending ? <Spinner label="Chargement du plan…" /> : seatMap.error ? <ErrorBox error={seatMap.error} /> : <SeatPicker map={seatMap.data} picked={picked} onToggle={toggleSeat} />}
+            </section>
+          )}
+
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-fg">À propos</h2>
             <div className="whitespace-pre-line leading-relaxed text-fg-soft">{event.description}</div>
@@ -101,7 +132,12 @@ export function EventPage() {
               <span className="text-sm font-semibold text-brand-300">{fromPrice(event.minPriceCents, event.currency)}</span>
             </div>
             {event.status === 'published' ? (
-              <TicketPicker event={event} />
+              <TicketPicker
+                event={event}
+                seats={picked}
+                onRemoveSeat={(id) => setPicked((current) => current.filter((p) => p.eventSeatId !== id))}
+                onSeatsConflict={onSeatsConflict}
+              />
             ) : (
               <p className="text-sm text-fg-soft">
                 {event.status === 'cancelled' ? `Événement annulé${event.cancellationReason ? ` : ${event.cancellationReason}` : '.'}` : 'Billetterie fermée.'}

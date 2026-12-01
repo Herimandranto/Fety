@@ -13,7 +13,7 @@ export function Logo() {
 }
 
 export function Layout() {
-  const { user, isOrganizer, logout } = useAuth()
+  const { user, isOrganizer, isAdmin, logout } = useAuth()
   const navigate = useNavigate()
 
   return (
@@ -34,6 +34,11 @@ export function Layout() {
             {isOrganizer && (
               <NavLink to="/organizer" className={navClass}>
                 Espace organisateur
+              </NavLink>
+            )}
+            {isAdmin && (
+              <NavLink to="/admin/venues" className={navClass}>
+                Salles
               </NavLink>
             )}
           </nav>

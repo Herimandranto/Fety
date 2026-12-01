@@ -67,6 +67,7 @@ export function OrderPage() {
           <div key={item.id} className="flex justify-between px-5 py-3 text-sm">
             <span>
               {item.quantity} × {item.label}
+              {item.seatLabels && item.seatLabels.length > 0 && <span className="mt-0.5 block text-xs text-muted">{item.seatLabels.join(' · ')}</span>}
             </span>
             <span className="font-medium">{money(item.lineTotalCents, order.currency)}</span>
           </div>

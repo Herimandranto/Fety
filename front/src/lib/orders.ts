@@ -15,7 +15,7 @@ export type Order = {
   reference: string
   event: OrderEvent
   status: OrderStatus
-  items: { id: string; label: string; quantity: number; unitPriceCents: number; lineTotalCents: number }[]
+  items: { id: string; label: string; quantity: number; unitPriceCents: number; lineTotalCents: number; seatLabels?: string[] }[]
   subtotalCents: number
   discountCents: number
   totalCents: number
@@ -34,7 +34,16 @@ export type Ticket = {
   issuedAt: string
   ticketTypeLabel: string
   orderReference: string
+  /** Sequential within the event, whatever the category. */
+  number: number
+  categoryName?: string
+  categoryColor?: string
+  /** Numbered seat; absent for general admission. */
+  seatLabel?: string
 }
+
+/** "N° 000154" */
+export const ticketNumber = (n: number) => `N° ${String(n).padStart(6, '0')}`
 
 export const ORDER_STATUS: Record<OrderStatus, { label: string; tone: 'amber' | 'green' | 'slate' | 'red' }> = {
   pending: { label: 'En attente de paiement', tone: 'amber' },
