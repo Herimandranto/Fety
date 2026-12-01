@@ -52,11 +52,14 @@ final class OrderTest extends TestCase
         $order = $this->newOrder();
         $item = $order->addItem($this->ticketType(1000), 3);
 
-        $item->issueTickets();
-        $item->issueTickets(); // e.g. a payment webhook delivered twice
+        self::assertSame(3, $item->getMissingTicketCount());
+        self::assertSame(15, $item->issueTickets(12));
+        self::assertSame(0, $item->getMissingTicketCount());
+        self::assertSame(15, $item->issueTickets(15)); // e.g. a payment webhook delivered twice
 
         self::assertCount(3, $order->getTickets());
         self::assertCount(3, array_unique(array_map(static fn ($t) => $t->getCode(), $order->getTickets())));
+        self::assertSame([12, 13, 14], array_map(static fn ($t) => $t->getNumber(), $order->getTickets()));
     }
 
     public function testQuantityMustBePositive(): void

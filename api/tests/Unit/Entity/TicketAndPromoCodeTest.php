@@ -19,7 +19,7 @@ final class TicketAndPromoCodeTest extends TestCase
         $customer = (new User())->setEmail('a@b.fr')->setFirstName('Lova')->setLastName('Rasoa');
         $order = new Order($customer, new Event(), 'FT-TEST0001', new \DateTimeImmutable('+15 minutes'));
         $item = $order->addItem((new TicketType())->setName('Standard')->setPriceCents(1000), 1);
-        $item->issueTickets();
+        $item->issueTickets(1);
         $ticket = $order->getTickets()[0];
         $staff = (new User())->setEmail('staff@b.fr');
 

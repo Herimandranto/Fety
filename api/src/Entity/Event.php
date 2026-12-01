@@ -209,6 +209,13 @@ class Event
     #[Groups(['event:list'])]
     private ?string $cancellationReason = null;
 
+    /**
+     * Last ticket number handed out for this event. Only ever incremented in SQL
+     * by TicketNumberAllocator (never written from PHP: no setter).
+     */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $lastTicketNumber = 0;
+
     /** @var Collection<int, TicketType> */
     #[ORM\OneToMany(targetEntity: TicketType::class, mappedBy: 'event', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]

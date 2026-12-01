@@ -85,6 +85,28 @@ final class TicketTest extends CheckoutTestCase
         self::assertMatchesRegularExpression('/^[0-9A-F]{20}$/', $tickets[0]['code']);
     }
 
+    public function testTicketsAreNumberedSequentiallyPerEventWhateverTheCategory(): void
+    {
+        $vip = self::onSale(['priceCents' => 0, 'name' => 'VIP']);
+        $fanZone = self::onSale(['priceCents' => 0, 'name' => 'Fan zone', 'event' => self::eventOf($vip)]);
+        $otherEvent = self::onSale(['priceCents' => 0]);
+        $me = UserFactory::createOne();
+
+        $this->paidOrder($me, $vip, 2);
+        $this->paidOrder(UserFactory::createOne(), $fanZone, 3);
+        $this->paidOrder(UserFactory::createOne(), $otherEvent, 1);
+
+        $numbers = static fn (TicketType $tt): array => array_map('intval', self::getContainer()->get('doctrine.dbal.default_connection')
+            ->fetchFirstColumn('SELECT number FROM tickets WHERE event_id = ? ORDER BY number', [self::eventOf($tt)->getId()->toRfc4122()]));
+
+        self::assertSame([1, 2, 3, 4, 5], $numbers($vip));
+        self::assertSame([1], $numbers($otherEvent));
+
+        $tickets = static::clientAs($me)->request('GET', '/api/me/tickets')->toArray();
+        self::assertEqualsCanonicalizing([1, 2], array_column($tickets, 'number'));
+        self::assertSame('VIP', $tickets[0]['categoryName']);
+    }
+
     public function testDoorScanAdmitsATicketOnlyOnce(): void
     {
         $ticketType = self::onSale(['priceCents' => 0, 'name' => 'VIP']);
@@ -95,7 +117,7 @@ final class TicketTest extends CheckoutTestCase
 
         $staff->request('POST', $scanUrl, ['json' => ['code' => ' '.strtolower($code).' ']]);
         self::assertResponseStatusCodeSame(200);
-        self::assertJsonContains(['result' => 'admitted', 'ticket' => ['holderName' => 'Mialy R.', 'ticketType' => 'VIP']]);
+        self::assertJsonContains(['result' => 'admitted', 'ticket' => ['number' => 1, 'holderName' => 'Mialy R.', 'ticketType' => 'VIP', 'category' => 'VIP', 'categoryColor' => '#f59e0b']]);
 
         // Same QR code shown again (screenshot shared with a friend...).
         $staff->request('POST', $scanUrl, ['json' => ['code' => $code]]);

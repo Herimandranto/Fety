@@ -38,6 +38,9 @@
                     {% if event.venue %} · {{ event.venue.name }}, {{ event.venue.city }}{% endif %}
                 </p>
             </div>
+            {% if ticket.categoryName %}
+                <div style="background: {{ ticket.categoryColor }}; color: #fff; padding: 2mm 8mm; font-weight: bold; letter-spacing: 1px;">{{ ticket.categoryName|upper }}</div>
+            {% endif %}
             <div class="body">
                 <table>
                     <tr>
@@ -46,7 +49,7 @@
                             <div class="value">{{ ticket.holderName ?? order.customer.fullName }}</div>
 
                             <div class="label">Billet</div>
-                            <div class="value">{{ ticket.orderItem.label }}</div>
+                            <div class="value">N° {{ '%06d'|format(ticket.number) }} · {{ ticket.orderItem.label }}</div>
 
                             {% if event.venue %}
                                 <div class="label">Lieu</div>

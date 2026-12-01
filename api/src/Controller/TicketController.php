@@ -62,7 +62,10 @@ final class TicketController extends AbstractController
             'result' => $result->value,
             'message' => $result->message(),
             'ticket' => null === $ticket ? null : [
+                'number' => $ticket->getNumber(),
                 'code' => $ticket->getCode(),
+                'category' => $ticket->getCategoryName(),
+                'categoryColor' => $ticket->getCategoryColor(),
                 'holderName' => $ticket->getHolderName(),
                 'ticketType' => $ticket->getTicketTypeLabel(),
                 'orderReference' => $ticket->getOrderReference(),

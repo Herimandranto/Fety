@@ -26,6 +26,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity(repositoryClass: TicketRepository::class)]
 #[ORM\Table(name: 'tickets')]
 #[ORM\Index(name: 'idx_ticket_event_status', columns: ['event_id', 'status'])]
+#[ORM\UniqueConstraint(name: 'uniq_ticket_event_number', columns: ['event_id', 'number'])]
 #[ApiResource(
     operations: [
         new GetCollection(
@@ -57,6 +58,14 @@ class Ticket
     #[Groups(['ticket:read'])]
     private Event $event;
 
+    /**
+     * Sequential number within the event (1, 2, 3...), whatever the category:
+     * printed on the ticket ("N° 000154"). Allocated by TicketNumberAllocator.
+     */
+    #[ORM\Column]
+    #[Groups(['ticket:read'])]
+    private int $number;
+
     /** 20 random hex chars (80 bits): impossible to guess. */
     #[ORM\Column(length: 32, unique: true)]
     #[Groups(['ticket:read'])]
@@ -82,10 +91,11 @@ class Ticket
     #[Groups(['ticket:read'])]
     private \DateTimeImmutable $issuedAt;
 
-    public function __construct(OrderItem $orderItem)
+    public function __construct(OrderItem $orderItem, int $number)
     {
         $this->id = Uuid::v7();
         $this->orderItem = $orderItem;
+        $this->number = $number;
         $this->event = $orderItem->getOrder()->getEvent();
         $this->code = strtoupper(bin2hex(random_bytes(10)));
         $this->holderName = $orderItem->getOrder()->getCustomer()->getFullName();
@@ -122,6 +132,24 @@ class Ticket
     public function getOrderReference(): string
     {
         return $this->getOrder()->getReference();
+    }
+
+    public function getNumber(): int
+    {
+        return $this->number;
+    }
+
+    /** Category of the ticket type (name and color), for the ticket list and the scan screen. */
+    #[Groups(['ticket:read'])]
+    public function getCategoryName(): ?string
+    {
+        return $this->orderItem->getTicketType()->getCategory()?->getName();
+    }
+
+    #[Groups(['ticket:read'])]
+    public function getCategoryColor(): ?string
+    {
+        return $this->orderItem->getTicketType()->getCategory()?->getColor();
     }
 
     public function getCode(): string

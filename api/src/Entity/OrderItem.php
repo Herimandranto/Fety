@@ -107,11 +107,22 @@ class OrderItem
         return $this->tickets;
     }
 
-    /** Creates one ticket per seat (called once the order is paid). */
-    public function issueTickets(): void
+    /** Tickets still to issue: 0 once issued, so issuing twice is harmless. */
+    public function getMissingTicketCount(): int
+    {
+        return max(0, $this->quantity - $this->tickets->count());
+    }
+
+    /**
+     * Creates one ticket per seat (called once the order is paid), numbered from
+     * $nextNumber on. Returns the next free number.
+     */
+    public function issueTickets(int $nextNumber): int
     {
         for ($i = $this->tickets->count(); $i < $this->quantity; ++$i) {
-            $this->tickets->add(new Ticket($this));
+            $this->tickets->add(new Ticket($this, $nextNumber++));
         }
+
+        return $nextNumber;
     }
 }
