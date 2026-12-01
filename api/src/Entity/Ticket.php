@@ -66,6 +66,16 @@ class Ticket
     #[Groups(['ticket:read'])]
     private int $number;
 
+    /** Numbered seat, null for general admission (fan zone, standing). */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Seat $seat = null;
+
+    /** Seat label at issue time ("Parterre · Rang C · Siège 12"): what is printed. */
+    #[ORM\Column(length: 120, nullable: true)]
+    #[Groups(['ticket:read'])]
+    private ?string $seatLabel = null;
+
     /** 20 random hex chars (80 bits): impossible to guess. */
     #[ORM\Column(length: 32, unique: true)]
     #[Groups(['ticket:read'])]
@@ -91,11 +101,13 @@ class Ticket
     #[Groups(['ticket:read'])]
     private \DateTimeImmutable $issuedAt;
 
-    public function __construct(OrderItem $orderItem, int $number)
+    public function __construct(OrderItem $orderItem, int $number, ?Seat $seat = null)
     {
         $this->id = Uuid::v7();
         $this->orderItem = $orderItem;
         $this->number = $number;
+        $this->seat = $seat;
+        $this->seatLabel = $seat?->getLabel();
         $this->event = $orderItem->getOrder()->getEvent();
         $this->code = strtoupper(bin2hex(random_bytes(10)));
         $this->holderName = $orderItem->getOrder()->getCustomer()->getFullName();
@@ -137,6 +149,16 @@ class Ticket
     public function getNumber(): int
     {
         return $this->number;
+    }
+
+    public function getSeat(): ?Seat
+    {
+        return $this->seat;
+    }
+
+    public function getSeatLabel(): ?string
+    {
+        return $this->seatLabel;
     }
 
     /** Category of the ticket type (name and color), for the ticket list and the scan screen. */

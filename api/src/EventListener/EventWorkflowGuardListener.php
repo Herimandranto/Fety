@@ -33,6 +33,15 @@ final readonly class EventWorkflowGuardListener
             $guardEvent->addTransitionBlocker(new TransitionBlocker('Ajoutez au moins un type de billet avant de publier.', 'no_ticket_type'));
         }
 
+        foreach ($event->getTicketTypes() as $ticketType) {
+            if ($ticketType->isSeated() && 0 === $ticketType->getQuota()) {
+                $guardEvent->addTransitionBlocker(new TransitionBlocker(
+                    \sprintf('Placez le tarif « %s » sur le plan de salle (aucune place attribuée).', $ticketType->getName()),
+                    'seated_without_seats',
+                ));
+            }
+        }
+
         if ($event->hasStarted($this->clock->now())) {
             $guardEvent->addTransitionBlocker(new TransitionBlocker('Impossible de publier un événement déjà commencé.', 'already_started'));
         }

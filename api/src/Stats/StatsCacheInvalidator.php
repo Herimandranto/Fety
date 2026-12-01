@@ -60,6 +60,12 @@ final class StatsCacheInvalidator implements ResetInterface
         $this->track($args->getObject());
     }
 
+    /** For changes made in plain SQL, which fire no Doctrine event (e.g. seated quotas). */
+    public function eventChanged(Event $event): void
+    {
+        $this->track($event);
+    }
+
     #[AsEventListener(KernelEvents::RESPONSE, priority: -1024)]
     #[AsEventListener(ConsoleEvents::TERMINATE)]
     public function flush(): void

@@ -48,6 +48,15 @@ class OrderItem
     #[ORM\OneToMany(targetEntity: Ticket::class, mappedBy: 'orderItem', cascade: ['persist'])]
     private Collection $tickets;
 
+    /**
+     * Seats held by this line (seated ticket types only). Changed in SQL by
+     * EventSeatRepository::claim()/release(): read-only from here.
+     *
+     * @var Collection<int, EventSeat>
+     */
+    #[ORM\OneToMany(targetEntity: EventSeat::class, mappedBy: 'orderItem')]
+    private Collection $eventSeats;
+
     public function __construct(Order $order, TicketType $ticketType, int $quantity)
     {
         if ($quantity < 1) {
@@ -61,6 +70,37 @@ class OrderItem
         $this->quantity = $quantity;
         $this->unitPriceCents = $ticketType->getPriceCents();
         $this->tickets = new ArrayCollection();
+        $this->eventSeats = new ArrayCollection();
+    }
+
+    /**
+     * @return Collection<int, EventSeat>
+     */
+    public function getEventSeats(): Collection
+    {
+        return $this->eventSeats;
+    }
+
+    /**
+     * Labels of the held seats, in plan order ("Parterre · Rang C · Siège 12").
+     *
+     * @return list<string>
+     */
+    #[Groups(['order:read'])]
+    public function getSeatLabels(): array
+    {
+        return array_map(static fn (Seat $s): string => $s->getLabel(), $this->seatsInPlanOrder());
+    }
+
+    /**
+     * @return list<Seat>
+     */
+    private function seatsInPlanOrder(): array
+    {
+        $seats = array_values($this->eventSeats->map(static fn (EventSeat $s): Seat => $s->getSeat())->toArray());
+        usort($seats, static fn (Seat $a, Seat $b): int => [$a->getSection()->getPosition(), $a->getRowIndex(), $a->getNumber()] <=> [$b->getSection()->getPosition(), $b->getRowIndex(), $b->getNumber()]);
+
+        return $seats;
     }
 
     public function getId(): Uuid
@@ -119,8 +159,11 @@ class OrderItem
      */
     public function issueTickets(int $nextNumber): int
     {
+        // Seated line: one ticket per held seat, in plan order.
+        $seats = $this->seatsInPlanOrder();
+
         for ($i = $this->tickets->count(); $i < $this->quantity; ++$i) {
-            $this->tickets->add(new Ticket($this, $nextNumber++));
+            $this->tickets->add(new Ticket($this, $nextNumber++, $seats[$i] ?? null));
         }
 
         return $nextNumber;

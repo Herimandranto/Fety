@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventListener;
 
 use App\Entity\Order;
+use App\Repository\EventSeatRepository;
 use App\Repository\PromoCodeRepository;
 use App\Repository\TicketTypeRepository;
 use Symfony\Component\Workflow\Attribute\AsTransitionListener;
@@ -19,6 +20,7 @@ final readonly class ReleaseHeldSeatsListener
 {
     public function __construct(
         private TicketTypeRepository $ticketTypes,
+        private EventSeatRepository $eventSeats,
         private PromoCodeRepository $promoCodes,
     ) {
     }
@@ -39,6 +41,8 @@ final readonly class ReleaseHeldSeatsListener
                 $ticket->cancel();
             }
         }
+        // Numbered seats go back on sale (the cancelled tickets keep their seat label as history).
+        $this->eventSeats->release($order);
 
         if (null !== $order->getPromoCode()) {
             $this->promoCodes->release($order->getPromoCode());

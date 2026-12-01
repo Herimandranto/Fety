@@ -16,6 +16,8 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Entity\Trait\TimestampableTrait;
 use App\Repository\VenueRepository;
 use App\State\AssignOwnerProcessor;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -36,8 +38,9 @@ use Symfony\Component\Validator\Constraints as Assert;
             ],
         ),
         new Get(),
-        new Post(security: "is_granted('ROLE_ORGANIZER')", processor: AssignOwnerProcessor::class),
-        new Patch(security: "is_granted('VENUE_EDIT', object)"),
+        // Venues and their seat plans are shared by all organizers: admins manage them.
+        new Post(security: "is_granted('ROLE_ADMIN')", processor: AssignOwnerProcessor::class),
+        new Patch(security: "is_granted('ROLE_ADMIN')"),
     ],
     normalizationContext: ['groups' => ['venue:read']],
     denormalizationContext: ['groups' => ['venue:write']],
@@ -93,14 +96,58 @@ class Venue
     #[Groups(['venue:read', 'venue:write', 'event:item'])]
     private ?float $longitude = null;
 
-    /** Organizer who registered the venue (may edit it). Set server-side, never from the payload. */
+    /** Drawn at the top of the seat plan ("SCÈNE", "RING", "ÉCRAN"). */
+    #[ORM\Column(length: 40, nullable: true)]
+    #[Assert\Length(max: 40)]
+    #[Groups(['venue:read', 'venue:write'])]
+    private ?string $stageLabel = null;
+
+    /** Admin who registered the venue. Set server-side, never from the payload. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $createdBy = null;
 
+    /** @var Collection<int, VenueSection> */
+    #[ORM\OneToMany(targetEntity: VenueSection::class, mappedBy: 'venue')]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    private Collection $sections;
+
     public function __construct()
     {
         $this->id = Uuid::v7();
+        $this->sections = new ArrayCollection();
+    }
+
+    /**
+     * @return Collection<int, VenueSection>
+     */
+    public function getSections(): Collection
+    {
+        return $this->sections;
+    }
+
+    /** Numbered seats laid out on the plan (0 = no seat plan: general admission only). */
+    #[Groups(['venue:read', 'event:item'])]
+    public function getSeatCount(): int
+    {
+        $count = 0;
+        foreach ($this->sections as $section) {
+            $count += $section->getSeatCount();
+        }
+
+        return $count;
+    }
+
+    public function getStageLabel(): ?string
+    {
+        return $this->stageLabel;
+    }
+
+    public function setStageLabel(?string $stageLabel): static
+    {
+        $this->stageLabel = $stageLabel;
+
+        return $this;
     }
 
     public function getId(): Uuid

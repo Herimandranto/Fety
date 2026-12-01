@@ -66,6 +66,7 @@ final class TicketController extends AbstractController
                 'code' => $ticket->getCode(),
                 'category' => $ticket->getCategoryName(),
                 'categoryColor' => $ticket->getCategoryColor(),
+                'seat' => $ticket->getSeatLabel(),
                 'holderName' => $ticket->getHolderName(),
                 'ticketType' => $ticket->getTicketTypeLabel(),
                 'orderReference' => $ticket->getOrderReference(),

@@ -51,6 +51,11 @@
                             <div class="label">Billet</div>
                             <div class="value">N° {{ '%06d'|format(ticket.number) }} · {{ ticket.orderItem.label }}</div>
 
+                            {% if ticket.seatLabel %}
+                                <div class="label">Place</div>
+                                <div class="value">{{ ticket.seatLabel }}</div>
+                            {% endif %}
+
                             {% if event.venue %}
                                 <div class="label">Lieu</div>
                                 <div>{{ event.venue.name }}<br>{{ event.venue.address }}, {{ event.venue.city }}</div>

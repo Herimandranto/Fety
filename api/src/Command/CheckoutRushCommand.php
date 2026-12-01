@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Entity\Event;
+use App\Entity\TicketType;
 use App\Entity\User;
 use App\Factory\EventFactory;
 use App\Factory\TicketTypeFactory;
 use App\Factory\UserFactory;
+use App\Factory\VenueSectionFactory;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
@@ -17,6 +20,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\When;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Proves the "no overselling" guarantee under REAL concurrency: N buyers fire
@@ -26,6 +30,7 @@ use Symfony\Component\HttpClient\HttpClient;
  *
  *   docker compose exec php bin/console app:checkout:rush --buyers=20 --seats=5
  *   docker compose exec php bin/console app:checkout:rush --clicks=2   # + double clicks
+ *   docker compose exec php bin/console app:checkout:rush --seat       # all on ONE numbered seat
  *
  * Expected: exactly --seats orders created, the others refused, sold == quota.
  * Data is created in the dev database, then deleted.
@@ -46,21 +51,23 @@ final readonly class CheckoutRushCommand
         #[Option(description: 'Seats on sale')] int $seats = 5,
         #[Option(description: 'Simultaneous requests per buyer (2 = double click)')] int $clicks = 1,
         #[Option(description: 'API base URL, seen from this container')] string $url = 'http://localhost',
+        #[Option(description: 'Everybody clicks the SAME numbered seat (instead of a general admission quota)')] bool $seat = false,
     ): int {
-        $io->title(\sprintf('Rush : %d acheteurs × %d clic(s) pour %d place(s)', $buyers, $clicks, $seats));
+        if ($seat) {
+            $seats = 1;
+        }
+        $io->title(\sprintf('Rush : %d acheteurs × %d clic(s) pour %s', $buyers, $clicks, $seat ? 'le même siège numéroté' : $seats.' place(s)'));
 
-        $ticketType = TicketTypeFactory::createOne([
-            'event' => EventFactory::new()->published()->startingIn(30)->with(['title' => 'Rush test '.date('H:i:s')]),
-            'name' => 'Rush',
-            'quota' => $seats,
-            'maxPerOrder' => 1,
-        ]);
-        $event = $ticketType->getEvent();
-        \assert(null !== $event);
+        $event = EventFactory::new()->published()->startingIn(30)->create(['title' => 'Rush test '.date('H:i:s')]);
+        $ticketType = $seat
+            ? TicketTypeFactory::new()->seated()->create(['event' => $event, 'name' => 'Rush', 'maxPerOrder' => 1])
+            : TicketTypeFactory::createOne(['event' => $event, 'name' => 'Rush', 'quota' => $seats, 'maxPerOrder' => 1]);
         /** @var list<User> $users */
         $users = UserFactory::createMany($buyers);
 
-        $body = ['items' => [['ticketType' => '/api/ticket_types/'.$ticketType->getId(), 'quantity' => 1]]];
+        $body = $seat
+            ? ['seats' => [$this->putOneSeatOnSale($event, $ticketType)]]
+            : ['items' => [['ticketType' => '/api/ticket_types/'.$ticketType->getId(), 'quantity' => 1]]];
         $tokens = array_map($this->jwtManager->create(...), $users);
 
         try {
@@ -119,6 +126,29 @@ final readonly class CheckoutRushCommand
         } finally {
             $this->cleanUp($event->getId()->toRfc4122(), $event->getVenue()?->getId()->toRfc4122(), $event->getOrganizer()?->getId()->toRfc4122(), $users);
         }
+    }
+
+    /**
+     * A 1 × 1 block on the event's venue, its only seat on sale at $ticketType.
+     *
+     * @return string the event seat id buyers send
+     */
+    private function putOneSeatOnSale(Event $event, TicketType $ticketType): string
+    {
+        $section = VenueSectionFactory::createOne(['venue' => $event->getVenue(), 'name' => 'Rush', 'rowCount' => 1, 'seatsPerRow' => 1]);
+        $seat = $section->getSeats()->first();
+        \assert(false !== $seat);
+
+        $eventSeatId = Uuid::v7()->toRfc4122();
+        $this->connection->insert('event_seats', [
+            'id' => $eventSeatId,
+            'event_id' => $event->getId()->toRfc4122(),
+            'seat_id' => $seat->getId()->toRfc4122(),
+            'ticket_type_id' => $ticketType->getId()->toRfc4122(),
+        ]);
+        $this->connection->executeStatement('UPDATE ticket_types SET quota = 1 WHERE id = ?', [$ticketType->getId()->toRfc4122()]);
+
+        return $eventSeatId;
     }
 
     /**

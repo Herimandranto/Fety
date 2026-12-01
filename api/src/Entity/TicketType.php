@@ -137,6 +137,25 @@ class TicketType
         $this->id = Uuid::v7();
     }
 
+    /** Quota when loaded: the quota of a seated ticket type only changes through the seat plan. */
+    private int $loadedQuota = 0;
+
+    #[ORM\PostLoad]
+    public function rememberLoadedQuota(): void
+    {
+        $this->loadedQuota = $this->quota;
+    }
+
+    #[Assert\Callback]
+    public function validateSeatedQuota(ExecutionContextInterface $context): void
+    {
+        if ($this->isSeated() && $this->quota !== $this->loadedQuota) {
+            $context->buildViolation('Le quota d\'un tarif à places assises vient du plan de salle : attribuez-lui des places.')
+                ->atPath('quota')
+                ->addViolation();
+        }
+    }
+
     /** A ticket type can only use a category of its event's organizer. */
     #[Assert\Callback]
     public function validateCategoryOwner(ExecutionContextInterface $context): void

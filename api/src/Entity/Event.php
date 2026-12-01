@@ -216,6 +216,17 @@ class Event
     #[ORM\Column(options: ['default' => 0])]
     private int $lastTicketNumber = 0;
 
+    /**
+     * Seats of the venue plan put on sale (SeatingAssigner). Only counted here.
+     *
+     * @var Collection<int, EventSeat>
+     */
+    #[ORM\OneToMany(targetEntity: EventSeat::class, mappedBy: 'event', fetch: 'EXTRA_LAZY')]
+    private Collection $eventSeats;
+
+    /** Venue when loaded from the database: detects a venue change. */
+    private ?string $loadedVenueId = null;
+
     /** @var Collection<int, TicketType> */
     #[ORM\OneToMany(targetEntity: TicketType::class, mappedBy: 'event', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -226,6 +237,26 @@ class Event
     {
         $this->id = Uuid::v7();
         $this->ticketTypes = new ArrayCollection();
+        $this->eventSeats = new ArrayCollection();
+    }
+
+    #[ORM\PostLoad]
+    public function rememberLoadedVenue(): void
+    {
+        $this->loadedVenueId = $this->venue?->getId()->toRfc4122();
+    }
+
+    /** Its seats are on another venue's plan: moving the event would orphan them. */
+    #[Assert\Callback]
+    public function validateVenueChange(ExecutionContextInterface $context): void
+    {
+        if (null !== $this->loadedVenueId
+            && $this->venue?->getId()->toRfc4122() !== $this->loadedVenueId
+            && $this->eventSeats->count() > 0) {
+            $context->buildViolation('Des places du plan de salle sont déjà attribuées : retirez-les avant de changer de salle.')
+                ->atPath('venue')
+                ->addViolation();
+        }
     }
 
     /**

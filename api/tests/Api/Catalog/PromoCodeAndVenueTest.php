@@ -43,14 +43,17 @@ final class PromoCodeAndVenueTest extends ApiTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testVenuesArePublicAndEditableByTheirCreatorOnly(): void
+    public function testVenuesArePublicAndManagedByAdminsOnly(): void
     {
-        $creator = UserFactory::new()->organizer()->create();
-        $client = static::clientAs($creator);
+        static::clientAs(UserFactory::new()->organizer()->create())->request('POST', '/api/venues', ['json' => ['name' => 'Salle']]);
+        self::assertResponseStatusCodeSame(403, 'venues are shared: organizers do not create them');
+
+        $admin = UserFactory::new()->admin()->create();
+        $client = static::clientAs($admin);
 
         $venue = $client->request('POST', '/api/venues', ['json' => [
             'name' => 'Salle Ravinala', 'address' => 'Rue Rainitovo', 'city' => 'Antananarivo', 'country' => 'MG',
-            'capacity' => 800, 'latitude' => -18.91, 'longitude' => 47.52,
+            'capacity' => 800, 'latitude' => -18.91, 'longitude' => 47.52, 'stageLabel' => 'SCÈNE',
         ]])->toArray();
         self::assertResponseStatusCodeSame(201);
 
@@ -63,8 +66,8 @@ final class PromoCodeAndVenueTest extends ApiTestCase
         ]);
         self::assertResponseStatusCodeSame(403);
 
-        // API Platform's test client is a shared service: log the creator in again.
-        static::clientAs($creator)->request('PATCH', '/api/venues/'.$venue['id'], [
+        // API Platform's test client is a shared service: log the admin in again.
+        static::clientAs($admin)->request('PATCH', '/api/venues/'.$venue['id'], [
             'headers' => ['Content-Type' => 'application/merge-patch+json'],
             'json' => ['capacity' => 900],
         ]);
@@ -73,7 +76,7 @@ final class PromoCodeAndVenueTest extends ApiTestCase
 
     public function testVenueValidation(): void
     {
-        static::clientAs(UserFactory::new()->organizer()->create())->request('POST', '/api/venues', ['json' => [
+        static::clientAs(UserFactory::new()->admin()->create())->request('POST', '/api/venues', ['json' => [
             'name' => '', 'address' => 'x', 'city' => 'Paris', 'country' => 'XX', 'capacity' => 0,
         ]]);
 
