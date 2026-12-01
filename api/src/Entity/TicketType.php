@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Entity\Trait\TimestampableTrait;
+use App\Enum\TicketTypeKind;
 use App\Repository\TicketTypeRepository;
 use App\Validator\WithinVenueCapacity;
 use Doctrine\DBAL\Types\Types;
@@ -19,9 +20,12 @@ use Symfony\Component\Clock\Clock;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * A category of ticket for an event ("Early bird", "VIP"...).
+ * The price of a ticket category for one event ("VIP" at 190 €, "Fan zone"
+ * at 15 €...). Its kind says whether buyers pick numbered seats (seated) or
+ * just a quantity (general admission).
  *
  * Stock is tracked by the $sold counter, which is only ever changed through
  * TicketTypeRepository::reserve()/release() (single atomic SQL UPDATE), never
@@ -63,8 +67,20 @@ class TicketType
     #[Groups(['ticket_type:read', 'ticket_type:create'])]
     private ?Event $event = null;
 
+    /** Reusable category of the event's organizer: gives the color, and the default name. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull(message: 'Choisissez une catégorie de billet.')]
+    #[Groups(['ticket_type:read', 'ticket_type:write', 'event:list'])]
+    private ?TicketCategory $category = null;
+
+    /** Fixed on creation: switching between seats and general admission would orphan sales. */
+    #[ORM\Column(length: 10, enumType: TicketTypeKind::class)]
+    #[Groups(['ticket_type:read', 'ticket_type:create', 'event:list'])]
+    private TicketTypeKind $kind = TicketTypeKind::General;
+
+    /** Label shown to buyers. Defaults to the category name ("VIP"), can be refined ("VIP — Pass 2 jours"). */
     #[ORM\Column(length: 80)]
-    #[Assert\NotBlank]
     #[Assert\Length(max: 80)]
     #[Groups(['ticket_type:read', 'ticket_type:write', 'event:list'])]
     private string $name = '';
@@ -81,9 +97,13 @@ class TicketType
     #[Groups(['ticket_type:read', 'ticket_type:write', 'event:list'])]
     private int $priceCents = 0;
 
-    /** Number of tickets put on sale. */
+    /**
+     * Number of tickets put on sale. For general admission the organizer sets it;
+     * for seated ticket types it is the number of seats assigned on the plan.
+     */
     #[ORM\Column]
-    #[Assert\Positive]
+    #[Assert\PositiveOrZero]
+    #[Assert\When(expression: 'this.isGeneralAdmission()', constraints: [new Assert\Positive()])]
     #[Assert\GreaterThanOrEqual(propertyPath: 'sold', message: 'Le quota ne peut pas être inférieur aux {{ compared_value }} billets déjà vendus.')]
     #[Groups(['ticket_type:read', 'ticket_type:write', 'event:owner'])]
     private int $quota = 0;
@@ -117,6 +137,29 @@ class TicketType
         $this->id = Uuid::v7();
     }
 
+    /** A ticket type can only use a category of its event's organizer. */
+    #[Assert\Callback]
+    public function validateCategoryOwner(ExecutionContextInterface $context): void
+    {
+        $owner = $this->category?->getOrganizer();
+        $organizer = $this->event?->getOrganizer();
+        if (null !== $owner && null !== $organizer && !$owner->getId()->equals($organizer->getId())) {
+            $context->buildViolation('Cette catégorie n\'appartient pas à l\'organisateur de l\'événement.')
+                ->atPath('category')
+                ->addViolation();
+        }
+    }
+
+    /** No explicit name: the ticket type is labelled after its category. */
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function defaultNameFromCategory(): void
+    {
+        if ('' === $this->name && null !== $this->category) {
+            $this->name = $this->category->getName();
+        }
+    }
+
     public function getId(): Uuid
     {
         return $this->id;
@@ -134,9 +177,43 @@ class TicketType
         return $this;
     }
 
+    public function getCategory(): ?TicketCategory
+    {
+        return $this->category;
+    }
+
+    public function setCategory(?TicketCategory $category): static
+    {
+        $this->category = $category;
+
+        return $this;
+    }
+
+    public function getKind(): TicketTypeKind
+    {
+        return $this->kind;
+    }
+
+    public function setKind(TicketTypeKind $kind): static
+    {
+        $this->kind = $kind;
+
+        return $this;
+    }
+
+    public function isSeated(): bool
+    {
+        return TicketTypeKind::Seated === $this->kind;
+    }
+
+    public function isGeneralAdmission(): bool
+    {
+        return TicketTypeKind::General === $this->kind;
+    }
+
     public function getName(): string
     {
-        return $this->name;
+        return '' !== $this->name ? $this->name : ($this->category?->getName() ?? '');
     }
 
     public function setName(string $name): static

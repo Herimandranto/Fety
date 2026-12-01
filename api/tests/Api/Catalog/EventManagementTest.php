@@ -6,6 +6,7 @@ namespace App\Tests\Api\Catalog;
 
 use App\Entity\Order;
 use App\Factory\EventFactory;
+use App\Factory\TicketCategoryFactory;
 use App\Factory\TicketTypeFactory;
 use App\Factory\UserFactory;
 use App\Factory\VenueFactory;
@@ -86,13 +87,16 @@ final class EventManagementTest extends ApiTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertJsonContains(['violations' => [['message' => 'Ajoutez au moins un type de billet avant de publier.', 'code' => 'no_ticket_type']]]);
 
+        $category = '/api/ticket_categories/'.TicketCategoryFactory::createOne(['organizer' => $organizer, 'name' => 'Standard'])->getId();
+
         // Over capacity: refused by the WithinVenueCapacity constraint.
-        $client->request('POST', '/api/ticket_types', ['json' => ['event' => '/api/events/'.$event->getId(), 'name' => 'Standard', 'priceCents' => 2000, 'quota' => 150]]);
+        $client->request('POST', '/api/ticket_types', ['json' => ['event' => '/api/events/'.$event->getId(), 'category' => $category, 'priceCents' => 2000, 'quota' => 150]]);
         self::assertResponseStatusCodeSame(422);
         self::assertJsonContains(['violations' => [['propertyPath' => 'quota']]]);
 
-        $client->request('POST', '/api/ticket_types', ['json' => ['event' => '/api/events/'.$event->getId(), 'name' => 'Standard', 'priceCents' => 2000, 'quota' => 100]]);
+        $client->request('POST', '/api/ticket_types', ['json' => ['event' => '/api/events/'.$event->getId(), 'category' => $category, 'priceCents' => 2000, 'quota' => 100]]);
         self::assertResponseStatusCodeSame(201);
+        self::assertJsonContains(['name' => 'Standard', 'kind' => 'general']);
 
         $client->request('POST', '/api/events/'.$event->getId().'/publish');
         self::assertResponseIsSuccessful();
