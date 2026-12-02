@@ -74,7 +74,14 @@ export default function Venues() {
             }}
           />
         ) : selected ? (
-          <VenueEditor key={selected} venue={venues.data?.member.find((v) => v.id === selected)} />
+          <VenueEditor
+            key={selected}
+            venue={venues.data?.member.find((v) => v.id === selected)}
+            onDeleted={() => {
+              setSelected(null)
+              queryClient.invalidateQueries({ queryKey: ['venues'] })
+            }}
+          />
         ) : (
           <p className="card p-6 text-sm text-muted">Choisissez une salle pour modifier son plan.</p>
         )}
@@ -83,7 +90,8 @@ export default function Venues() {
   )
 }
 
-function VenueForm({ venue, onSaved }: { venue?: AdminVenue; onSaved: (venue: AdminVenue) => void }) {
+function VenueForm({ venue, onSaved, onDeleted }: { venue?: AdminVenue; onSaved: (venue: AdminVenue) => void; onDeleted?: () => void }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [form, setForm] = useState({
     name: venue?.name ?? '',
     address: venue?.address ?? '',
@@ -101,6 +109,7 @@ function VenueForm({ venue, onSaved }: { venue?: AdminVenue; onSaved: (venue: Ad
     },
     onSuccess: onSaved,
   })
+  const remove = useMutation({ mutationFn: () => api(`/api/venues/${venue!.id}`, { method: 'DELETE' }), onSuccess: onDeleted })
   const fieldError = (path: string) => (save.error instanceof ApiError ? save.error.fieldError(path) : undefined)
 
   function submit(e: FormEvent) {
@@ -132,11 +141,41 @@ function VenueForm({ venue, onSaved }: { venue?: AdminVenue; onSaved: (venue: Ad
         </Field>
       </div>
       {save.error && !(save.error instanceof ApiError && save.error.violations.length) && <ErrorBox error={save.error} />}
-      <div className="sm:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
         <button className="btn-primary" disabled={save.isPending}>
           {venue ? 'Enregistrer' : 'Créer la salle'}
         </button>
+        {venue &&
+          onDeleted &&
+          (confirmDelete ? (
+            <span className="flex items-center gap-3 text-sm">
+              <span className="text-fg-soft">
+                Supprimer « {venue.name} »{venue.seatCount ? ` et ses ${venue.seatCount} sièges` : ''} ? Action définitive.
+              </span>
+              <button type="button" className="font-medium text-red-400 hover:underline disabled:opacity-50" disabled={remove.isPending} onClick={() => remove.mutate()}>
+                Oui, supprimer
+              </button>
+              <button type="button" className="text-muted hover:text-fg" onClick={() => setConfirmDelete(false)}>
+                Non
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="text-sm font-medium text-red-400 hover:underline" onClick={() => setConfirmDelete(true)}>
+              Supprimer la salle
+            </button>
+          ))}
       </div>
+      {remove.error && (
+        <div className="sm:col-span-2">
+          <ErrorBox
+            error={
+              remove.error instanceof ApiError && remove.error.status === 403
+                ? new ApiError(403, 'Salle utilisée par au moins un événement (même passé ou brouillon) : elle ne peut pas être supprimée.')
+                : remove.error
+            }
+          />
+        </div>
+      )}
     </form>
   )
 }
@@ -179,7 +218,7 @@ type Mode = { kind: 'browse' } | { kind: 'edit'; id: string } | { kind: 'create'
 
 type SectionDraft = { name: string; color: string; firstRow: string; rowCount: string; seatsPerRow: string; originX: number; originY: number }
 
-function VenueEditor({ venue }: { venue?: AdminVenue }) {
+function VenueEditor({ venue, onDeleted }: { venue?: AdminVenue; onDeleted: () => void }) {
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<Mode>({ kind: 'browse' })
   const [draft, setDraft] = useState<SectionDraft | null>(null)
@@ -239,7 +278,7 @@ function VenueEditor({ venue }: { venue?: AdminVenue }) {
 
   return (
     <div className="space-y-6">
-      <VenueForm venue={venue} onSaved={refresh} />
+      <VenueForm venue={venue} onSaved={refresh} onDeleted={onDeleted} />
 
       <section className="card space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">

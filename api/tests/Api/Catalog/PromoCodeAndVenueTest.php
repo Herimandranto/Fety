@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Api\Catalog;
 
+use App\Entity\Seat;
 use App\Factory\EventFactory;
 use App\Factory\PromoCodeFactory;
 use App\Factory\UserFactory;
 use App\Factory\VenueFactory;
+use App\Factory\VenueSectionFactory;
 use App\Tests\Api\ApiTestCase;
+
+use function Zenstruck\Foundry\Persistence\repository;
 
 final class PromoCodeAndVenueTest extends ApiTestCase
 {
@@ -72,6 +76,32 @@ final class PromoCodeAndVenueTest extends ApiTestCase
             'json' => ['capacity' => 900],
         ]);
         self::assertResponseIsSuccessful();
+    }
+
+    public function testAdminsDeleteVenuesNoEventUses(): void
+    {
+        $admin = UserFactory::new()->admin()->create();
+        $free = VenueFactory::createOne();
+        $used = VenueFactory::createOne();
+        EventFactory::new()->startingIn(10)->create(['venue' => $used]);
+
+        $client = static::clientAs($admin);
+        $client->request('POST', '/api/venue_sections', ['json' => [
+            'venue' => '/api/venues/'.$free->getId(), 'name' => 'Parterre', 'firstRow' => 'A', 'rowCount' => 2, 'seatsPerRow' => 3,
+        ]]);
+        self::assertResponseStatusCodeSame(201);
+
+        static::clientAs(UserFactory::new()->organizer()->create())->request('DELETE', '/api/venues/'.$free->getId());
+        self::assertResponseStatusCodeSame(403, 'venues are shared: organizers do not delete them');
+
+        static::clientAs($admin)->request('DELETE', '/api/venues/'.$used->getId());
+        self::assertResponseStatusCodeSame(403, 'an event is held there');
+
+        static::clientAs($admin)->request('DELETE', '/api/venues/'.$free->getId());
+        self::assertResponseStatusCodeSame(204);
+        VenueFactory::assert()->count(1);
+        VenueSectionFactory::assert()->empty();
+        repository(Seat::class)->assert()->empty();
     }
 
     public function testVenueValidation(): void

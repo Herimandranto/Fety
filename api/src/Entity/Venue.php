@@ -8,6 +8,7 @@ use ApiPlatform\Doctrine\Orm\Filter\FreeTextQueryFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrFilter;
 use ApiPlatform\Doctrine\Orm\Filter\PartialSearchFilter;
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
@@ -41,6 +42,8 @@ use Symfony\Component\Validator\Constraints as Assert;
         // Venues and their seat plans are shared by all organizers: admins manage them.
         new Post(security: "is_granted('ROLE_ADMIN')", processor: AssignOwnerProcessor::class),
         new Patch(security: "is_granted('ROLE_ADMIN')"),
+        // Blocks and seats go with it (ON DELETE CASCADE); refused once an event is held there.
+        new Delete(security: "is_granted('VENUE_DELETE', object)"),
     ],
     normalizationContext: ['groups' => ['venue:read']],
     denormalizationContext: ['groups' => ['venue:write']],
