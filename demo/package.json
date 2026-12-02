@@ -1,0 +1,14 @@
+{
+  "name": "fety-demo",
+  "version": "1.0.0",
+  "scripts": {
+    "record": "node record-all.mjs"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "Portfolio demo videos (Playwright + ffmpeg)",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  },
+  "private": true
+}
