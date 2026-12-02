@@ -28,7 +28,7 @@ interface PaymentGateway
      * Gives the money back. $idempotencyKey makes retries safe: the provider
      * refunds once even if we call twice (worker crash, network timeout...).
      */
-    public function refund(string $paymentReference, int $amountCents, string $idempotencyKey): void;
+    public function refund(string $paymentReference, int $amountCents, string $currency, string $idempotencyKey): void;
 
     /**
      * Verifies the signature and extracts the payment outcome.

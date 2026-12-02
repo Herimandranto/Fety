@@ -12,6 +12,7 @@ use App\Entity\Event;
 use App\Entity\TicketCategory;
 use App\Entity\User;
 use App\Entity\Venue;
+use App\Repository\PlatformSettingsRepository;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -32,6 +33,7 @@ final readonly class AssignOwnerProcessor implements ProcessorInterface
         private ProcessorInterface $persistProcessor,
         private Security $security,
         private ValidatorInterface $validator,
+        private PlatformSettingsRepository $settings,
     ) {
     }
 
@@ -41,7 +43,8 @@ final readonly class AssignOwnerProcessor implements ProcessorInterface
         \assert($user instanceof User);
 
         match (true) {
-            $data instanceof Event => $data->setOrganizer($user),
+            // New events sell in the platform currency, chosen by the admins.
+            $data instanceof Event => $data->setOrganizer($user)->setCurrency($this->settings->currency()),
             $data instanceof Venue => $data->setCreatedBy($user),
             $data instanceof TicketCategory => $data->setOrganizer($user),
         };

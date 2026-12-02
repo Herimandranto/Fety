@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Entity\Trait\TimestampableTrait;
 use App\Enum\TicketTypeKind;
+use App\Money\Currency;
 use App\Repository\TicketTypeRepository;
 use App\Validator\WithinVenueCapacity;
 use Doctrine\DBAL\Types\Types;
@@ -90,10 +91,10 @@ class TicketType
     #[Groups(['ticket_type:read', 'ticket_type:write', 'event:item'])]
     private ?string $description = null;
 
-    /** Price in minor units (cents). 0 = free ticket. */
+    /** Price in hundredths of the event currency's unit ("cents"). 0 = free ticket. */
     #[ORM\Column]
     #[Assert\PositiveOrZero]
-    #[Assert\LessThanOrEqual(100000000)]
+    #[Assert\LessThanOrEqual(1000000000)]
     #[Groups(['ticket_type:read', 'ticket_type:write', 'event:list'])]
     private int $priceCents = 0;
 
@@ -152,6 +153,18 @@ class TicketType
         if ($this->isSeated() && $this->quota !== $this->loadedQuota) {
             $context->buildViolation('Le quota d\'un tarif à places assises vient du plan de salle : attribuez-lui des places.')
                 ->atPath('quota')
+                ->addViolation();
+        }
+    }
+
+    /** Ariary prices are whole: payment providers have no subunit for them. */
+    #[Assert\Callback]
+    public function validatePriceStep(ExecutionContextInterface $context): void
+    {
+        $currency = $this->event?->getCurrency();
+        if (null !== $currency && 0 !== $this->priceCents % Currency::step($currency)) {
+            $context->buildViolation(\sprintf('Prix en %s : montant entier, sans centimes.', Currency::SUPPORTED[$currency][1] ?? $currency))
+                ->atPath('priceCents')
                 ->addViolation();
         }
     }

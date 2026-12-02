@@ -30,6 +30,6 @@ final readonly class RefundPaymentHandler
             return;
         }
 
-        $this->gateways->get($message->provider)->refund($message->paymentReference, $message->amountCents, $message->idempotencyKey);
+        $this->gateways->get($message->provider)->refund($message->paymentReference, $message->amountCents, $message->currency, $message->idempotencyKey);
     }
 }

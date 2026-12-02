@@ -184,10 +184,13 @@ class Event
     #[Groups(['event:list', 'order:read', 'event:write'])]
     private string $timezone = 'Europe/Paris';
 
-    /** ISO 4217 code. All ticket prices of the event use this currency. */
+    /**
+     * ISO 4217 code. All ticket prices of the event use this currency. Set by
+     * the platform (PlatformSettings), never by the organizer.
+     */
     #[ORM\Column(length: 3)]
     #[Assert\Currency]
-    #[Groups(['event:list', 'event:write'])]
+    #[Groups(['event:list'])]
     private string $currency = 'EUR';
 
     #[ORM\Column(length: 500, nullable: true)]

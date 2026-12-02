@@ -2,6 +2,7 @@ import { Link, NavLink, Route, Routes } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Collection } from '../../lib/api'
 import { money, percent, shortDate } from '../../lib/format'
+import { useSettings } from '../../lib/settings'
 import type { OrganizerDashboard } from '../../lib/stats'
 import type { EventStatus, EventSummary } from '../../lib/types'
 import { Badge, ErrorBox, Spinner } from '../../components/ui'
@@ -65,11 +66,13 @@ function Overview() {
     queryKey: ['organizer', 'overview'],
     queryFn: () => api<OrganizerDashboard>('/api/organizer/stats'),
   })
+  const settings = useSettings()
 
   if (isPending) return <Spinner />
   if (error) return <ErrorBox error={error} />
 
-  const eur = data.revenue.find((r) => r.currency === 'EUR') ?? data.revenue[0]
+  // Platform currency first; events sold before a currency change show below.
+  const eur = data.revenue.find((r) => r.currency === settings.data?.currency) ?? data.revenue[0]
   const live = data.eventsByStatus.published
 
   return (

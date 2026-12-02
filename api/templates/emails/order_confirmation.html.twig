@@ -32,18 +32,18 @@
             {% for item in order.items %}
                 <tr>
                     <td>{{ item.quantity }} × {{ item.label }}</td>
-                    <td class="right">{{ (item.lineTotalCents / 100)|number_format(2, ',', ' ') }} {{ order.currency }}</td>
+                    <td class="right">{{ item.lineTotalCents|money(order.currency) }}</td>
                 </tr>
             {% endfor %}
             {% if order.discountCents > 0 %}
                 <tr>
                     <td>Code promo {{ order.promoCodeLabel }}</td>
-                    <td class="right">−{{ (order.discountCents / 100)|number_format(2, ',', ' ') }} {{ order.currency }}</td>
+                    <td class="right">−{{ order.discountCents|money(order.currency) }}</td>
                 </tr>
             {% endif %}
             <tr class="total">
                 <td>Total payé</td>
-                <td class="right">{{ (order.totalCents / 100)|number_format(2, ',', ' ') }} {{ order.currency }}</td>
+                <td class="right">{{ order.totalCents|money(order.currency) }}</td>
             </tr>
         </table>
     </div>

@@ -1,5 +1,11 @@
+/** Amounts are stored in hundredths of the unit: money(4500000, 'MGA') → "45 000 Ar", money(1250, 'EUR') → "12,50 €". */
 export function money(cents: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(cents / 100)
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(cents / 100)
+}
+
+/** "€", "Ar", "$". */
+export function currencySymbol(currency: string): string {
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency
 }
 
 /** Dates are shown in the EVENT's time zone: a concert in Paris starts at 21:00 for everyone. */

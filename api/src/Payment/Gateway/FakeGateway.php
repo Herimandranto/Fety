@@ -52,7 +52,7 @@ final readonly class FakeGateway implements PaymentGateway
     {
     }
 
-    public function refund(string $paymentReference, int $amountCents, string $idempotencyKey): void
+    public function refund(string $paymentReference, int $amountCents, string $currency, string $idempotencyKey): void
     {
         $this->logger->info('[fake] refunded {amount} cents of {payment}', ['amount' => $amountCents, 'payment' => $paymentReference]);
     }

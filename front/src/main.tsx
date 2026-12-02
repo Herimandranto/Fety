@@ -17,6 +17,7 @@ import './index.css'
 // The back-office (charts) is a separate chunk: customers never download it.
 const Organizer = lazy(() => import('./pages/organizer/Organizer'))
 const AdminVenues = lazy(() => import('./pages/admin/Venues'))
+const AdminSettings = lazy(() => import('./pages/admin/Settings'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -79,6 +80,16 @@ createRoot(document.getElementById('root')!).render(
                   <RequireAuth admin>
                     <Suspense fallback={<Spinner />}>
                       <AdminVenues />
+                    </Suspense>
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="admin/settings"
+                element={
+                  <RequireAuth admin>
+                    <Suspense fallback={<Spinner />}>
+                      <AdminSettings />
                     </Suspense>
                   </RequireAuth>
                 }

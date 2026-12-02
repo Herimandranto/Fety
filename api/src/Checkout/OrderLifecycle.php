@@ -108,7 +108,7 @@ final readonly class OrderLifecycle
         });
 
         if ($outcome->needsRefund()) {
-            $this->bus->dispatch(new RefundPayment($payment->provider, $payment->paymentReference, $payment->amountCents, 'refund-'.$payment->paymentReference));
+            $this->bus->dispatch(new RefundPayment($payment->provider, $payment->paymentReference, $payment->amountCents, 'refund-'.$payment->paymentReference, $payment->currency));
         }
 
         return $outcome;
@@ -127,7 +127,7 @@ final readonly class OrderLifecycle
             $reference = $order->getPaymentReference();
             $provider = $order->getPaymentProvider();
             if (null !== $reference && null !== $provider && !$order->isFree()) {
-                $this->bus->dispatch(new RefundPayment($provider, $reference, $order->getTotalCents(), 'refund-'.$reference));
+                $this->bus->dispatch(new RefundPayment($provider, $reference, $order->getTotalCents(), 'refund-'.$reference, $order->getCurrency()));
             }
 
             return $order;

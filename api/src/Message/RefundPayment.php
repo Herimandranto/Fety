@@ -15,6 +15,8 @@ final readonly class RefundPayment
         public string $paymentReference,
         public int $amountCents,
         public string $idempotencyKey,
+        // Last, with a default: messages queued before the field existed still decode.
+        public string $currency = 'EUR',
     ) {
     }
 }

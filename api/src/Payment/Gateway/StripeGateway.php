@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Payment\Gateway;
 
 use App\Entity\Order;
+use App\Money\Currency;
 use App\Payment\CheckoutRedirect;
 use App\Payment\InvalidWebhook;
 use App\Payment\PaymentGateway;
@@ -66,7 +67,8 @@ final class StripeGateway implements PaymentGateway
                 'quantity' => 1,
                 'price_data' => [
                     'currency' => strtolower($order->getCurrency()),
-                    'unit_amount' => $order->getTotalCents(),
+                    // Stripe wants whole units for zero-decimal currencies (ariary).
+                    'unit_amount' => Currency::toProvider($order->getTotalCents(), $order->getCurrency()),
                     'product_data' => [
                         'name' => \sprintf('%s — commande %s', $order->getEvent()->getTitle(), $order->getReference()),
                         'description' => $description,
@@ -89,10 +91,10 @@ final class StripeGateway implements PaymentGateway
         }
     }
 
-    public function refund(string $paymentReference, int $amountCents, string $idempotencyKey): void
+    public function refund(string $paymentReference, int $amountCents, string $currency, string $idempotencyKey): void
     {
         $this->client()->refunds->create(
-            ['payment_intent' => $paymentReference, 'amount' => $amountCents],
+            ['payment_intent' => $paymentReference, 'amount' => Currency::toProvider($amountCents, $currency)],
             ['idempotency_key' => $idempotencyKey],
         );
     }
@@ -129,7 +131,7 @@ final class StripeGateway implements PaymentGateway
             eventId: $event->id,
             orderId: Uuid::fromString($orderId),
             paymentReference: \is_string($paymentIntent) ? $paymentIntent : (string) $paymentIntent?->id,
-            amountCents: (int) $session->amount_total,
+            amountCents: Currency::fromProvider((int) $session->amount_total, (string) $session->currency),
             currency: strtoupper((string) $session->currency),
         );
     }

@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, apiJson, ApiError, patch, type Collection } from '../../lib/api'
-import { money } from '../../lib/format'
+import { currencySymbol, money } from '../../lib/format'
 import type { EventSeatMap, PlanSeat } from '../../lib/seating'
 import { CATEGORIES, type Category, type EventDetail, type TicketKind, type TicketType, type Venue } from '../../lib/types'
 import { Badge, ErrorBox, Field, Spinner } from '../../components/ui'
@@ -377,7 +377,7 @@ function TicketTypes({ event }: { event: OwnedEvent }) {
                 <input className="input" maxLength={80} placeholder="Par défaut : le nom de la catégorie" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
               </Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label={`Prix (${event.currency})`} error={fieldError('priceCents')}>
+                <Field label={`Prix (${currencySymbol(event.currency)})`} error={fieldError('priceCents')}>
                   <input className="input" inputMode="decimal" required placeholder="0 = gratuit" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
                 </Field>
                 <Field label="Max / commande" error={fieldError('maxPerOrder')}>

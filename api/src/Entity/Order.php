@@ -12,6 +12,7 @@ use App\Doctrine\Extension\OrderOwnerExtension;
 use App\Dto\Order\CreateOrderRequest;
 use App\Entity\Trait\TimestampableTrait;
 use App\Enum\OrderStatus;
+use App\Money\Currency;
 use App\Payment\CheckoutRedirect;
 use App\Repository\OrderRepository;
 use App\State\Order\CancelOrderProcessor;
@@ -360,7 +361,9 @@ class Order
         }
 
         $this->subtotalCents = $subtotal;
-        $this->discountCents = $this->promoCode?->discountFor($subtotal) ?? 0;
+        $discount = $this->promoCode?->discountFor($subtotal) ?? 0;
+        // Whole ariary only: the discount is rounded down to the currency step.
+        $this->discountCents = $discount - $discount % Currency::step($this->currency);
         $this->totalCents = $subtotal - $this->discountCents;
     }
 }

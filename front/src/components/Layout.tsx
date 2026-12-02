@@ -37,9 +37,14 @@ export function Layout() {
               </NavLink>
             )}
             {isAdmin && (
-              <NavLink to="/admin/venues" className={navClass}>
-                Salles
-              </NavLink>
+              <>
+                <NavLink to="/admin/venues" className={navClass}>
+                  Salles
+                </NavLink>
+                <NavLink to="/admin/settings" className={navClass}>
+                  Réglages
+                </NavLink>
+              </>
             )}
           </nav>
           {user ? (
